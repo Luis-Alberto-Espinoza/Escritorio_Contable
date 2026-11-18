@@ -80,7 +80,10 @@ async function ejecutar(page, payload, credenciales) {
         avisar('Creando el formulario…');
         await paso4.ejecutar(fenixPage);
 
-        const resCuit = await paso5.ejecutar(fenixPage, empresaObjetivo);
+        // CUIT del contribuyente (modelo plano: ES la empresa) → match exacto en el select.
+        const cli = (payload && payload.cliente) || {};
+        const cuitObjetivo = String(cli.cuit || cli.cuitLogin || '').replace(/\D/g, '');
+        const resCuit = await paso5.ejecutar(fenixPage, empresaObjetivo, cuitObjetivo);
 
         const resForm = await paso6.ejecutar(fenixPage, { organismo, formulario, periodo });
 
