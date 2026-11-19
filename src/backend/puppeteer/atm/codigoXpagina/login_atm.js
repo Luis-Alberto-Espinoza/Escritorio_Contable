@@ -1,4 +1,6 @@
 const observadorLogin = require('../../archivos_comunes/login/observadorLogin.js');
+const { emularFoco: emularFocoComun } = require('../../archivos_comunes/navegador/emularFoco.js');
+const emularFoco = (page) => emularFocoComun(page, 'loginATM');
 
 /**
  * Acepta un dialog nativo sin romper el flujo si ya fue manejado.
@@ -195,26 +197,6 @@ function clasificarDialogoLogin(mensaje) {
     const texto = String(mensaje || '').trim();
     const esClaveMala = /cuit\s+o\s+clave\s+son\s+incorrect/i.test(texto);
     return { success: false, error: esClaveMala ? 'INVALID_CREDENTIALS' : 'ATM_AVISO', message: texto };
-}
-
-/**
- * Hace que Chrome trate la página como enfocada aunque su ventana esté atrás.
- * Por qué (visto con el registrador 2026-10-08): con la ventana sin foco, el evento 'focus'
- * del campo llegaba recién con la primera tecla; el setTimeout(10) que arranca la máscara en
- * ese foco corría DESPUÉS del primer dígito y devolvía el cursor a 0 → "06-18222302-3".
- * Con la emulación el foco se entrega en el momento y la barrera de escribirVerificado lo
- * alcanza. A diferencia de bringToFront, no le saca el foco a la ventana del usuario.
- * La sesión CDP queda viva a propósito: si se desconecta, la emulación se apaga.
- * @param {import('puppeteer').Page} page
- */
-async function emularFoco(page) {
-    try {
-        const cdp = await page.createCDPSession();
-        await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    } catch (err) {
-        // Si falla seguimos: escribirVerificado reintenta igual.
-        console.warn(`⚠️ [loginATM] No se pudo emular el foco de la página: ${err.message}`);
-    }
 }
 
 /** Deja solo los dígitos: sirve para comparar contra un campo con máscara (30-61822230-2). */
