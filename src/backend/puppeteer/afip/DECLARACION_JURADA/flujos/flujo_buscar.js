@@ -10,88 +10,10 @@
 // (relevamiento del punto de "continuar editando"). El login lo hizo el manager.
 
 const paso1 = require('../codigoXpagina/paso_1_abrirMisAplicaciones.js');
-const paso6 = require('../codigoXpagina/paso_6_completarFormularioDDJJ.js');
 const nav = require('../codigoXpagina/_navegacion.js');
+// Filtros + Aceptar + leer la lista + menú Acciones: compartido con DDJJ descargas.
+const { buscar, abrirAccion } = require('../codigoXpagina/_busquedaFenix.js');
 const { inspeccionar } = require('../codigoXpagina/_inspeccionar.js');
-
-/** Vuelca las tablas de resultados (headers + filas; marca botones/íconos por celda). */
-async function volcarResultados(page) {
-    return await page.evaluate(() => {
-        const txt = (el) => (el && el.textContent || '').replace(/\s+/g, ' ').trim();
-        const celda = (c) => {
-            const b = c.querySelector('.v-button-caption');
-            const img = c.querySelector('img');
-            if (b || img) return `[btn:${(b && txt(b)) || (img && (img.getAttribute('src') || '').split('/').pop()) || '?'}]`;
-            return txt(c);
-        };
-        return Array.from(document.querySelectorAll('.v-table')).map(t => {
-            let headers = Array.from(t.querySelectorAll('.v-table-header-cell .v-table-caption-container')).map(txt).filter(Boolean);
-            if (!headers.length) headers = Array.from(t.querySelectorAll('.v-table-header-cell')).map(txt).filter(Boolean);
-            const filas = Array.from(t.querySelectorAll('.v-table-row, .v-table-row-odd')).slice(0, 50)
-                .map(tr => Array.from(tr.querySelectorAll('.v-table-cell-content')).map(celda));
-            return { headers, filas };
-        }).filter(t => t.headers.length || t.filas.length);
-    });
-}
-
-/** De las celdas crudas arma objetos {cuit, formulario, periodo, estado, fechaMod} por match
- *  (robusto al orden de columnas). Descarta filas que no parecen una DDJJ. */
-function parseResultados(tablas) {
-    const out = [];
-    for (const t of tablas) {
-        for (const cells of t.filas) {
-            const find = (re) => cells.find(c => re.test(c)) || '';
-            const periodo = cells.find(c => /^\d{6}$/.test(c)) || '';
-            const estado = find(/borrador|presentad|en proceso|con error/i);
-            if (!periodo && !estado) continue;     // no parece fila de DDJJ
-            out.push({
-                cuit: cells.find(c => /^\d{11}$/.test(c)) || '',
-                formulario: find(/F\.\d/i),
-                periodo,
-                estado,
-                fechaMod: find(/\d{2}-\d{2}-\d{4}/),
-                cells
-            });
-        }
-    }
-    return out;
-}
-
-/** Abre el dropdown "Acciones" de la fila `idx` y clickea la opción (Ver/Editar/Borrar). */
-async function abrirAccion(page, idx, accion) {
-    const marcado = await page.evaluate((i) => {
-        const rows = Array.from(document.querySelectorAll('.v-table-row, .v-table-row-odd'));
-        const row = rows[i];
-        if (!row) return false;
-        const btn = row.querySelector('.v-filterselect-button');
-        if (!btn) return false;
-        document.querySelectorAll('[data-ddjj-acc]').forEach(e => e.removeAttribute('data-ddjj-acc'));
-        btn.setAttribute('data-ddjj-acc', '1');
-        return true;
-    }, idx);
-    if (!marcado) return { ok: false, motivo: 'sin dropdown de Acciones en la fila' };
-
-    const el = await page.$('[data-ddjj-acc]');
-    try { await el.scrollIntoView(); } catch (_) {}
-    await el.click();
-    await page.waitForFunction(() => {
-        const p = document.querySelector('.v-filterselect-suggestpopup');
-        return p && p.querySelectorAll('.gwt-MenuItem').length > 0;
-    }, { timeout: 10000 }).catch(() => {});
-
-    const opciones = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('.v-filterselect-suggestpopup .gwt-MenuItem')).map(m => (m.textContent || '').trim()).filter(Boolean));
-    console.log('[DDJJ flujo_buscar] Acciones disponibles:', opciones.join(' · ') || '(ninguna)');
-
-    const handle = await page.evaluateHandle((acc) => {
-        return Array.from(document.querySelectorAll('.v-filterselect-suggestpopup .gwt-MenuItem'))
-            .find(m => new RegExp(acc, 'i').test(m.textContent || '')) || null;
-    }, accion);
-    const item = handle.asElement();
-    if (!item) return { ok: false, opciones, motivo: `no apareció la opción "${accion}"` };
-    await item.click();
-    return { ok: true, opciones, accion };
-}
 
 /** Confirma el popup "¿Realmente quiere borrar?" clickeando "Si"; captura el mensaje. */
 async function confirmarBorrado(page) {
@@ -136,33 +58,8 @@ async function ejecutar(page, payload, credenciales) {
     try {
         const fenixPage = await paso1.ejecutar(page, credenciales);
 
-        // Ya estamos en el form de BÚSQUEDA por default. Seteamos filtros (Estado en blanco
-        // → todos los estados del período). La búsqueda se dispara con "ACEPTAR".
-        const resForm = await paso6.ejecutar(fenixPage, { organismo, formulario, periodo });
-        console.log(`[DDJJ flujo_buscar] Filtros: "${resForm.valorOrganismo}" / "${resForm.valorFormulario}" / "${resForm.valorPeriodo}"`);
-
-        console.log('[DDJJ flujo_buscar] Click "Aceptar" (inicia la búsqueda)...');
-        await nav.esperarVaadinIdle(fenixPage);
-        const handle = await fenixPage.evaluateHandle(() => {
-            const btns = Array.from(document.querySelectorAll('.v-button')).filter(b => {
-                if (b.offsetParent === null) return false;
-                const c = b.querySelector('.v-button-caption');
-                return c && /^aceptar$/i.test((c.textContent || '').trim());
-            });
-            return btns.find(b => b.className.includes('eFormAceptarButton')) || btns[0] || null;
-        });
-        const el = handle.asElement();
-        if (!el) throw new Error('No se encontró el botón "Aceptar" de la búsqueda');
-        try { await el.scrollIntoView(); } catch (_) {}
-        await el.click();
-        await nav.esperarVaadinIdle(fenixPage);
-        await new Promise(r => setTimeout(r, 2000));
-
-        // Resultados → estructurados.
-        const tablas = await volcarResultados(fenixPage);
-        const resultados = parseResultados(tablas);
-        console.log(`[DDJJ flujo_buscar] ${resultados.length} resultado(s):`);
-        resultados.forEach((r, i) => console.log(`   [${i}] ${r.estado || '?'} · período ${r.periodo} · ${r.formulario} · mod ${r.fechaMod} · CUIT ${r.cuit}`));
+        // Ya estamos en el form de BÚSQUEDA por default. Estado en blanco → todos los estados del período.
+        const { resForm, resultados } = await buscar(fenixPage, { organismo, formulario, periodo });
 
         // Regla: si hay UN resultado, aplicamos la acción elegida (default "Editar" = recuperar).
         // Si hay varios, devolvemos la lista para que el usuario elija (no auto-actuamos).

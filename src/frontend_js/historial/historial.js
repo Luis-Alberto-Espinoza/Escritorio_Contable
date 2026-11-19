@@ -19,6 +19,7 @@
         planDePago: 'Plan de Pago',
         datosRegistrales: 'Datos registrales',
         ddjjPendientes: 'DDJJ pendientes',
+        ddjjDescargas: 'DDJJ descargas',
         importarLibroIva: 'Portal IVA'
     };
 

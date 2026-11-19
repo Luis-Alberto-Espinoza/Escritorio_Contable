@@ -36,6 +36,7 @@
         { id: 'declaracionJurada', label: 'Declaración Jurada', grupo: 'AFIP', accion: { vista: 'declaracionJurada' }, claves: ['ddjj', 'dj', 'f5111'] },
         { id: 'datosRegistrales', label: 'Datos registrales', grupo: 'AFIP', accion: { vista: 'datosRegistrales' }, claves: ['sistema registral', 'reflejo', 'constancia'] },
         { id: 'ddjjPendientes', label: 'DDJJ pendientes', grupo: 'AFIP', accion: { vista: 'ddjjPendientes' }, claves: ['seti', 'presentacion', 'declaraciones'] },
+        { id: 'ddjjDescargas', label: 'DDJJ descargas', grupo: 'AFIP', accion: { vista: 'ddjjDescargas' }, claves: ['ddjj presentadas', 'acuse', 'rectificativa', 'f5111', 'descargar'] },
         { id: 'importarLibroIva', label: 'Portal IVA', grupo: 'AFIP', accion: { vista: 'importarLibroIva' }, claves: ['importar libro iva', 'ventas', 'compras'] },
 
         // ===== ATM =====

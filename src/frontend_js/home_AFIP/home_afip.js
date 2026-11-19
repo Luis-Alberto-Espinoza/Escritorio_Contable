@@ -77,6 +77,13 @@ function inicializarHomeAfip() {
         });
     }
 
+    const btnDdjjDescargas = document.getElementById('btnDdjjDescargas');
+    if (btnDdjjDescargas) {
+        btnDdjjDescargas.addEventListener('click', () => {
+            document.dispatchEvent(new CustomEvent('cargarModuloDdjjDescargas'));
+        });
+    }
+
     const btnImportarLibroIva = document.getElementById('btnImportarLibroIva');
     if (btnImportarLibroIva) {
         btnImportarLibroIva.addEventListener('click', () => {

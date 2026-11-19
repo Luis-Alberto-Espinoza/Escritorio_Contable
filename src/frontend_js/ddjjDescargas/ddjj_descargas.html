@@ -1,0 +1,60 @@
+<div class="dd-container">
+    <div class="dd-header">
+        <h2>DDJJ descargas</h2>
+        <p class="dd-subtitulo">Baja de Mis Aplicaciones Web el PDF y/o el acuse de las declaraciones juradas presentadas (también las rectificativas) de cada cliente, en el rango de períodos que elijas. Quedan en la carpeta archivos_afip de cada cliente.</p>
+    </div>
+
+    <!-- Clientes (SelectorUsuarios, modelo plano) -->
+    <div id="selector-contribuyentes-dd"></div>
+
+    <!-- Qué bajar: criterio general + ajuste por cliente. Oculto hasta elegir clientes. -->
+    <div id="dd-opciones" class="dd-seccion" style="display:none">
+        <div class="dd-seccion-titulo">Qué bajar</div>
+        <!-- 3 renglones: qué formulario · qué períodos · qué bajar -->
+        <div class="dd-general">
+            <div class="dd-renglon">
+                <div class="dd-campo">
+                    <label for="dd-organismo">Organismo</label>
+                    <select id="dd-organismo" class="dd-input">
+                        <option value="A.T.M. PROVINCIA DE MENDOZA" selected>A.T.M. PROVINCIA DE MENDOZA</option>
+                        <option value="ARCA">ARCA</option>
+                    </select>
+                </div>
+                <div class="dd-campo">
+                    <label for="dd-formulario">Formulario</label>
+                    <input id="dd-formulario" class="dd-input" type="text" value="F.5111 - DIU Mendoza" />
+                </div>
+            </div>
+            <div class="dd-renglon">
+                <div class="dd-campo">
+                    <label for="dd-desde">Desde</label>
+                    <input id="dd-desde" class="dd-input dd-periodo" type="text" placeholder="mm/aaaa" />
+                </div>
+                <div class="dd-campo">
+                    <label for="dd-hasta">Hasta</label>
+                    <input id="dd-hasta" class="dd-input dd-periodo" type="text" placeholder="mm/aaaa" />
+                </div>
+            </div>
+            <div class="dd-renglon dd-checks">
+                <label class="ui-switch"><input type="checkbox" id="dd-pdf" checked> PDF</label>
+                <label class="ui-switch"><input type="checkbox" id="dd-acuse" checked> Acuse</label>
+                <label class="ui-switch" title="Copia el criterio general a todos los clientes. Si cambiás un cliente a mano, se destilda."><input type="checkbox" id="dd-todos" checked> Aplicar a todos</label>
+            </div>
+        </div>
+
+        <table id="dd-tabla" class="dd-tabla">
+            <thead><tr><th>Cliente</th><th>Desde</th><th>Hasta</th><th>PDF</th><th>Acuse</th></tr></thead>
+            <tbody></tbody>
+        </table>
+        <p id="dd-error" class="dd-error" style="display:none"></p>
+    </div>
+
+    <!-- Resultados arriba del lanzador (guía §3.5.7) -->
+    <div id="resultadosDd" class="dd-seccion" style="display:none">
+        <div class="dd-seccion-titulo">Resultados <span id="contadorDd" class="dd-contador"></span></div>
+        <div id="resultadosContenidoDd"></div>
+    </div>
+
+    <!-- Mostrar navegador + Descargar/Cancelar: lo llena componentes/lanzadorAutomatizacion -->
+    <div id="lanzadorDd"></div>
+</div>

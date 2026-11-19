@@ -1,0 +1,87 @@
+/* DDJJ descargas — colores del tema AFIP (tema_afip.css: --v-*) */
+
+.dd-header { margin-bottom: 16px; }
+.dd-subtitulo { color: var(--v-texto-2); margin-top: 4px; }
+
+.dd-seccion {
+    background: var(--v-panel);
+    border: 1px solid var(--v-borde);
+    border-radius: var(--radio-sm);
+    padding: 12px 16px;
+    margin-bottom: 12px;
+}
+.dd-seccion-titulo { font-weight: 600; margin-bottom: 8px; }
+.dd-contador { font-weight: normal; color: var(--v-texto-2); }
+
+/* Criterio general: 3 renglones (formulario · períodos · qué bajar) */
+.dd-general {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.dd-renglon {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    align-items: flex-end;
+}
+.dd-campo { display: flex; flex-direction: column; gap: 4px; }
+.dd-campo label { font-size: 13px; }
+/* Los márgenes globales de label/input dejaban 19px entre el nombre y su campo: queda solo el gap */
+#ddjjDescargasDiv .dd-campo label,
+#ddjjDescargasDiv .dd-campo :is(input, select) { margin: 0; }
+.dd-checks { gap: 18px; }
+
+/* En la app los input heredan ~21px: fijar tamaño (guía §3.7) */
+#ddjjDescargasDiv .dd-input {
+    font-size: 14px;
+    padding: 6px 8px;
+    border-radius: var(--radio-sm);
+    border: 1px solid var(--v-borde);
+    background: var(--v-panel-2);
+    color: var(--v-texto);
+}
+#ddjjDescargasDiv #dd-formulario { width: 200px; }
+#ddjjDescargasDiv input.dd-periodo,
+#ddjjDescargasDiv .dd-periodo + input { width: 100px; cursor: pointer; }
+
+.dd-error { color: var(--v-txt-error); background: var(--v-error-bg); padding: 6px 10px; border-radius: var(--radio-sm); margin: 8px 0 0; }
+
+.dd-tabla { width: 100%; border-collapse: collapse; color: var(--v-texto); }
+/* La tabla hereda la letra grande de la app: fijarla (con el id de la vista, para ganarle al tema) */
+#ddjjDescargasDiv .dd-tabla td { font-size: 14px; }
+#ddjjDescargasDiv .dd-tabla th { font-size: 13px; }
+.dd-tabla th, .dd-tabla td {
+    text-align: left;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--v-borde);
+}
+.dd-tabla th { background: var(--v-panel-2); }
+.dd-tabla td.dd-centro, .dd-tabla th:nth-child(n+4) { text-align: center; }
+.dd-tabla tr.dd-fila-error td { background: var(--v-error-bg); }
+
+/* Resultados (mismos colores que DDJJ pendientes) */
+.dd-cliente { margin-bottom: 10px; }
+.dd-resultado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    border-radius: var(--radio-sm);
+    overflow-wrap: anywhere;
+}
+.dd-resultado-texto { flex: 1; min-width: 0; }
+.dd-resultado-procesando { background: var(--v-info-bg);  color: var(--v-txt-info); }
+.dd-resultado-exito      { background: var(--v-ok-bg);    color: var(--v-txt-ok); }
+.dd-resultado-sinDatos   { background: var(--v-panel-2);  color: var(--v-texto); }
+.dd-resultado-parcial    { background: var(--v-warn-bg);  color: var(--v-txt-warn); }
+.dd-resultado-error      { background: var(--v-error-bg); color: var(--v-txt-error); }
+.dd-resultado-cancelado  { background: var(--v-warn-bg);  color: var(--v-txt-warn); }
+.dd-resultado-fin        { background: var(--v-panel-2);  color: var(--v-texto); }
+.dd-resultado .ar-acciones { flex-shrink: 0; }
+
+.dd-plegable > summary { cursor: pointer; padding: 4px 10px; color: var(--v-texto-2); }
+.dd-plegable .ar-bloque { margin: 4px 10px; }
+.dd-fallas { margin: 4px 10px 4px 30px; color: var(--v-txt-error); }

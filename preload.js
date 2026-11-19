@@ -122,6 +122,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
         onUpdate: (callback) => ipcRenderer.on('ddjjPendientes:update', (_event, datos) => callback(datos))
     },
 
+    // APIs para DDJJ descargas (Mis Aplicaciones Web → PDF y/o Acuse de las presentadas, lote)
+    ddjjDescargas: {
+        procesar: (datos) => ipcRenderer.invoke('ddjjDescargas:procesar', datos),
+        onUpdate: (callback) => ipcRenderer.on('ddjjDescargas:update', (_event, datos) => callback(datos))
+    },
+
     // APIs para Importar Libro IVA (Portal IVA → importar Ventas y Compras desde ARCA + Excel, lote)
     importarLibroIva: {
         procesar: (datos) => ipcRenderer.invoke('importarLibroIva:procesar', datos),
