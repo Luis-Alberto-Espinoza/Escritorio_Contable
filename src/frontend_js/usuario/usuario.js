@@ -823,12 +823,8 @@ async function createUser() {
             return;
         }
 
-        if (claveAFIP) {
-            if (tipoContribuyente !== "C" && tipoContribuyente !== "B") {
-                showAlert('Selecciona el tipo de contribuyente', 'error');
-                return;
-            }
-        }
+        // Tipo Contribuyente NO se exige: solo lo usa Facturación, que lo pide ahí si
+        // falta (y el análisis en AFIP lo completa solo).
         if (!window.electronAPI || !window.electronAPI.user) {
             console.error('electronAPI.user no está disponible');
             showAlert('Error de configuración de la aplicación', 'error');
@@ -1492,9 +1488,6 @@ function resetCreateForm() {
         btn.textContent = '👁️';
     });
 
-    // Clave AFIP vacía → Tipo Contribuyente vuelve a no-obligatorio.
-    actualizarObligatoriosCondicionales();
-
     console.log('✅ Formulario de creación reseteado completamente');
 }
 
@@ -1574,8 +1567,6 @@ window.editUser = async function (id, nombre, claveAFIP, claveATM, cuit, cuil, t
     document.getElementById('editCuit').value = cuit || cuil || '';
     document.getElementById('editTipoContribuyente').value = tipoContribuyente;
     document.getElementById('editApellido').value = apellido;
-    // Si ya tiene Clave AFIP, Tipo Contribuyente arranca marcado como obligatorio.
-    actualizarObligatoriosCondicionales();
 
     actualizarEstadoAnalisisEnEdicion();
 
@@ -1735,12 +1726,7 @@ window.updateUser = async function() {
         showAlert('El CUIT / CUIL debe tener exactamente 11 números', 'error');
         return;
     }
-    // Igual que en el alta: el tipo solo se exige si hay Clave AFIP (sin clave no
-    // se usa para nada, y pedirlo igual era contradictorio con la marca del form).
-    if (claveAFIP && tipoContribuyente !== "B" && tipoContribuyente !== "C") {
-        showAlert('Selecciona el tipo de contribuyente', 'error');
-        return;
-    }
+    // Igual que en el alta: Tipo Contribuyente no se exige (lo pide Facturación).
 
     try {
         setLoading('updateLoading', true);
@@ -2778,20 +2764,3 @@ async function reanalizarTodos() {
     });
 }
 
-// ===== Marca de obligatorio condicional =====
-// Un <label data-obligatorio-si="idCampo"> se marca como obligatorio (asterisco +
-// color) solo mientras ese campo tenga algo escrito. Caso: Tipo Contribuyente es
-// obligatorio en el alta únicamente si se carga Clave AFIP (ver createUser).
-// Delegado en document: anda aunque el HTML de la vista se inyecte después, y el
-// reset del form (value = '') se cubre al tipear de nuevo o al abrir el alta.
-function actualizarObligatoriosCondicionales() {
-    document.querySelectorAll('label[data-obligatorio-si]').forEach(label => {
-        const campo = document.getElementById(label.dataset.obligatorioSi);
-        label.classList.toggle('campo-obligatorio', !!(campo && campo.value.trim()));
-    });
-}
-document.addEventListener('input', (e) => {
-    if (e.target && document.querySelector(`label[data-obligatorio-si="${e.target.id}"]`)) {
-        actualizarObligatoriosCondicionales();
-    }
-});
