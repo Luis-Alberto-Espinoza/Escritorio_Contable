@@ -1,7 +1,7 @@
 <div class="container">
     <div class="header">
         <h1>👥 Gestión de Clientes</h1>
-        <p>Administración de clientes con AFIP y ATM</p>
+        <p>Alta de clientes, claves y validación en AFIP y ATM</p>
     </div>
 
     <!-- Alertas Globales -->
@@ -130,37 +130,18 @@
                 </button>
             </div>
             <div class="form-section">
-                <div class="form-columns">
-                    <div class="form-column">
-                        <div class="form-group">
-                            <label for="nombre">Nombre:</label>
-                            <input type="text" id="nombre" placeholder="Se completa al probar la clave (opcional)">
-                        </div>
-                        <div class="form-group">
-                            <label for="apellido">Apellido:</label>
-                            <input type="text" id="apellido" placeholder="Ingresa el apellido">
-                        </div>
-                        <div class="form-group">
-                            <label for="cuit">CUIT:</label>
-                            <input type="text" id="cuit" maxlength="11" pattern="\d{11}" placeholder="11 dígitos">
+                <!-- Orden por importancia: necesarios → funcionales → opcionales → grupos. -->
+
+                <!-- Necesarios: CUIT / CUIL (único obligatorio, = PK) y las claves. -->
+                <div class="form-bloque form-bloque-necesarios">
+                    <h3 class="form-bloque-titulo">Datos necesarios</h3>
+                    <div class="form-grid">
+                        <div class="form-group campo-destacado">
+                            <label for="cuit" class="campo-obligatorio">CUIT / CUIL:</label>
+                            <input type="text" id="cuit" maxlength="11" pattern="\d{11}" placeholder="11 dígitos, sin guiones">
                             <span id="cuitError" class="validation-error"></span>
                         </div>
-                        <div class="form-group">
-                            <label for="cuil">CUIL:</label>
-                            <input type="text" id="cuil" maxlength="11" pattern="\d{11}" placeholder="11 dígitos">
-                            <span id="cuilError" class="validation-error"></span>
-                        </div>
-                    </div>
-                    <div class="form-column">
-                        <div class="form-group">
-                            <label for="tipoContribuyente">Tipo Contribuyente:</label>
-                            <select id="tipoContribuyente">
-                                <option value="">Seleccione...</option>
-                                <option value="B">B - IVA Responsable Inscripto</option>
-                                <option value="C">C - Consumidor Final</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
+                        <div class="form-group campo-destacado">
                             <label for="claveAFIP">Clave AFIP - ARCA:</label>
                             <div class="password-input-wrapper">
                                 <input type="password" id="claveAFIP" placeholder="Clave de AFIP">
@@ -169,7 +150,7 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="form-group">
+                        <div class="form-group campo-destacado">
                             <label for="claveATM">Clave ATM:</label>
                             <div class="password-input-wrapper">
                                 <input type="password" id="claveATM" placeholder="Clave de ATM">
@@ -178,9 +159,20 @@
                                 </button>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Funcionales: cómo opera en AFIP. Tipo Contribuyente se exige si hay Clave AFIP. -->
+                <div class="form-bloque">
+                    <h3 class="form-bloque-titulo">Datos funcionales</h3>
+                    <div class="form-grid">
                         <div class="form-group">
-                            <label for="razonSocial">Razón Social:</label>
-                            <input type="text" id="razonSocial" placeholder="Razón social / nombre formal">
+                            <label for="tipoContribuyente" data-obligatorio-si="claveAFIP">Tipo Contribuyente:</label>
+                            <select id="tipoContribuyente">
+                                <option value="">Seleccione...</option>
+                                <option value="B">B - IVA Responsable Inscripto</option>
+                                <option value="C">C - Consumidor Final</option>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label for="representanteAfip">Representante AFIP:</label>
@@ -189,6 +181,32 @@
                             </select>
                             <span class="form-hint">Si entra a AFIP por otra persona/empresa, elegila acá.</span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Opcionales: el nombre se lee de AFIP/ATM al probar la clave. -->
+                <div class="form-bloque">
+                    <h3 class="form-bloque-titulo">Datos opcionales</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="nombre">Nombre:</label>
+                            <input type="text" id="nombre" placeholder="Se completa al probar la clave">
+                        </div>
+                        <div class="form-group">
+                            <label for="apellido">Apellido:</label>
+                            <input type="text" id="apellido" placeholder="Ingresa el apellido">
+                        </div>
+                        <div class="form-group">
+                            <label for="razonSocial">Razón Social:</label>
+                            <input type="text" id="razonSocial" placeholder="Razón social / nombre formal">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grupos: otro tinte, es organización interna del estudio. -->
+                <div class="form-bloque form-bloque-clasificacion">
+                    <h3 class="form-bloque-titulo">Datos de grupos</h3>
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="grupo">Estudio / Grupo:</label>
                             <div class="grupo-input-row">
@@ -209,6 +227,7 @@
                         <span id="createLoading" class="loading hidden"></span>
                         💾 Guardar Cliente
                     </button>
+                    <button class="btn btn-secondary" onclick="toggleSection('createSection')">Cancelar</button>
                 </div>
                 <p class="form-note">
                     Guardás primero. Después, desde la lista de clientes, probás la clave y traés las empresas.
@@ -225,8 +244,64 @@
                 </button>
             </div>
             <div class="form-section">
-                <div class="form-columns">
-                    <div class="form-column">
+                <!-- Orden por importancia: necesarios → funcionales → opcionales → grupos. -->
+
+                <!-- Necesarios: CUIT / CUIL (único obligatorio, = PK) y las claves. -->
+                <div class="form-bloque form-bloque-necesarios">
+                    <h3 class="form-bloque-titulo">Datos necesarios</h3>
+                    <div class="form-grid">
+                        <div class="form-group campo-destacado">
+                            <label for="editCuit" class="campo-obligatorio">CUIT / CUIL:</label>
+                            <input type="text" id="editCuit" maxlength="11" pattern="\d{11}" placeholder="11 dígitos, sin guiones">
+                            <span id="editCuitError" class="validation-error"></span>
+                        </div>
+                        <div class="form-group campo-destacado">
+                            <label for="editClaveAFIP">Clave AFIP - ARCA:</label>
+                            <div class="password-input-wrapper">
+                                <input type="password" id="editClaveAFIP" placeholder="Clave de AFIP">
+                                <button type="button" class="btn-toggle-password" data-target="editClaveAFIP">
+                                    👁️
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group campo-destacado">
+                            <label for="editClaveATM">Clave ATM:</label>
+                            <div class="password-input-wrapper">
+                                <input type="password" id="editClaveATM" placeholder="Clave de ATM">
+                                <button type="button" class="btn-toggle-password" data-target="editClaveATM">
+                                    👁️
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Funcionales: cómo opera en AFIP. Tipo Contribuyente se exige si hay Clave AFIP. -->
+                <div class="form-bloque">
+                    <h3 class="form-bloque-titulo">Datos funcionales</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="editTipoContribuyente" data-obligatorio-si="editClaveAFIP">Tipo Contribuyente:</label>
+                            <select id="editTipoContribuyente">
+                                <option value="">Seleccione...</option>
+                                <option value="B">B - IVA Responsable Inscripto</option>
+                                <option value="C">C - Consumidor Final</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="editRepresentanteAfip">Representante AFIP:</label>
+                            <select id="editRepresentanteAfip">
+                                <option value="">— Opera solo (sin representante) —</option>
+                            </select>
+                            <span class="form-hint">Si entra a AFIP por otra persona/empresa, elegila acá.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Opcionales: el nombre se lee de AFIP/ATM al probar la clave. -->
+                <div class="form-bloque">
+                    <h3 class="form-bloque-titulo">Datos opcionales</h3>
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="editNombre">Nombre:</label>
                             <input type="text" id="editNombre" placeholder="Nombre">
@@ -236,54 +311,16 @@
                             <input type="text" id="editApellido" placeholder="Apellido">
                         </div>
                         <div class="form-group">
-                            <label for="editCuit">CUIT:</label>
-                            <input type="text" id="editCuit" maxlength="11" placeholder="11 dígitos">
-                            <span id="editCuitError" class="validation-error"></span>
-                        </div>
-                        <div class="form-group">
-                            <label for="editCuil">CUIL:</label>
-                            <input type="text" id="editCuil" maxlength="11" placeholder="11 dígitos">
-                            <span id="editCuilError" class="validation-error"></span>
-                        </div>
-                    </div>
-                    <div class="form-column">
-                        <div class="form-group">
-                            <label for="editTipoContribuyente">Tipo Contribuyente:</label>
-                            <select id="editTipoContribuyente">
-                                <option value="">Seleccione...</option>
-                                <option value="B">B - IVA Responsable Inscripto</option>
-                                <option value="C">C - Consumidor Final</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="editClaveAFIP">Clave AFIP - ARCA:</label>
-                            <div class="password-input-wrapper">
-                                <input type="password" id="editClaveAFIP" placeholder="Clave de AFIP">
-                                <button type="button" class="btn-toggle-password" data-target="editClaveAFIP">
-                                    👁️
-                                </button>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label for="editClaveATM">Clave ATM:</label>
-                            <div class="password-input-wrapper">
-                                <input type="password" id="editClaveATM" placeholder="Clave de ATM">
-                                <button type="button" class="btn-toggle-password" data-target="editClaveATM">
-                                    👁️
-                                </button>
-                            </div>
-                        </div>
-                        <div class="form-group">
                             <label for="editRazonSocial">Razón Social:</label>
                             <input type="text" id="editRazonSocial" placeholder="Razón social / nombre formal">
                         </div>
-                        <div class="form-group">
-                            <label for="editRepresentanteAfip">Representante AFIP:</label>
-                            <select id="editRepresentanteAfip">
-                                <option value="">— Opera solo (sin representante) —</option>
-                            </select>
-                            <span class="form-hint">Si entra a AFIP por otra persona/empresa, elegila acá.</span>
-                        </div>
+                    </div>
+                </div>
+
+                <!-- Grupos: otro tinte, es organización interna del estudio. -->
+                <div class="form-bloque form-bloque-clasificacion">
+                    <h3 class="form-bloque-titulo">Datos de grupos</h3>
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="editGrupo">Estudio / Grupo:</label>
                             <div class="grupo-input-row">
@@ -296,6 +333,7 @@
                         </div>
                     </div>
                 </div>
+
                 <!-- Edición = solo datos. Probar clave / Traer empresas viven en la lista. -->
                 <div class="action-bar">
                     <button class="btn btn-success" onclick="updateUser()">

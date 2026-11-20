@@ -25,8 +25,8 @@ window.usuariosCargaMasiva = [];
 // ===== Modelo plano: helpers de CRUD =====
 
 // Tipo por prefijo de CUIT (30/33/34 = jurídica) — misma regla que la migración.
-function inferirTipoPorCuit(cuit, cuil) {
-    const base = String(cuit || cuil || '');
+function inferirTipoPorCuit(cuit) {
+    const base = String(cuit || '');
     return ['30', '33', '34'].includes(base.slice(0, 2)) ? 'juridica' : 'fisica';
 }
 
@@ -707,14 +707,14 @@ function inicializarVerificarCredenciales() {
         const credenciales = {
             claveAFIP: document.getElementById('claveAFIP').value.trim(),
             claveATM: document.getElementById('claveATM').value.trim(),
+            // Un solo campo CUIT / CUIL: se manda siempre como cuit.
             cuit: document.getElementById('cuit').value.trim(),
-            cuil: document.getElementById('cuil').value.trim(),
             // Modo lite: solo validar credenciales. El scraping de empresas y PDV
             // se hace después con el botón "Analizar cliente" en la edición.
             soloLogin: true,
         };
 
-        if (!credenciales.cuit && !credenciales.cuil) {
+        if (!credenciales.cuit) {
             showVerificationAlert('Debes ingresar un CUIT o CUIL para verificar.', 'error');
             verificarLoading.classList.add('hidden');
             btnVerificarCredenciales.style.display = '';
@@ -803,8 +803,10 @@ async function createUser() {
         const nombre = document.getElementById('nombre').value.trim();
         const claveAFIP = document.getElementById('claveAFIP').value.trim();
         const claveATM = document.getElementById('claveATM').value.trim();
+        // Un solo campo "CUIT / CUIL": lo que se escriba se guarda como cuit, que es
+        // la PK del contribuyente. Antes había dos campos y se podía guardar un
+        // cliente solo con CUIL, o sea SIN PK. Para una persona son el mismo número.
         const cuit = document.getElementById('cuit').value.trim();
-        const cuil = document.getElementById('cuil').value.trim();
         const tipoContribuyente = document.getElementById('tipoContribuyente').value;
         const apellido = document.getElementById('apellido').value.trim();
 
@@ -812,16 +814,12 @@ async function createUser() {
         // la clave/analiza (ahí se abre el navegador y se lee el titular de AFIP/ATM).
         // Si el login falla y nunca se pudo leer, el cliente queda sin nombre hasta que
         // lo edites a mano.
-        if (!cuit && !cuil) {
-            showAlert('Debes ingresar CUIT o CUIL', 'error');
+        if (!cuit) {
+            showAlert('Debes ingresar el CUIT / CUIL', 'error');
             return;
         }
-        if (cuit && (cuit.length !== 11 || !/^\d+$/.test(cuit))) {
-            showAlert('CUIT debe tener exactamente 11 números', 'error');
-            return;
-        }
-        if (cuil && (cuil.length !== 11 || !/^\d+$/.test(cuil))) {
-            showAlert('CUIL debe tener exactamente 11 números', 'error');
+        if (cuit.length !== 11 || !/^\d+$/.test(cuit)) {
+            showAlert('El CUIT / CUIL debe tener exactamente 11 números', 'error');
             return;
         }
 
@@ -841,7 +839,7 @@ async function createUser() {
         const razonSocialInput = document.getElementById('razonSocial').value.trim();
         const representanteAfipCuit = document.getElementById('representanteAfip').value || null;
         const grupoId = document.getElementById('grupo').value || null;
-        const tipo = inferirTipoPorCuit(cuit, cuil);
+        const tipo = inferirTipoPorCuit(cuit);
         // razonSocial siempre presente; en física la derivamos del nombre si está vacía.
         const razonSocial = razonSocialInput || [apellido, nombre].filter(Boolean).join(' ').trim() || nombre;
 
@@ -851,7 +849,6 @@ async function createUser() {
             nombre,
             apellido,
             cuit,
-            cuil,
             tipoContribuyente,
             claveAFIP,
             claveATM,
@@ -862,7 +859,7 @@ async function createUser() {
         });
 
         if (result.success) {
-            const etiqueta = nombre || razonSocial || cuit || cuil;
+            const etiqueta = nombre || razonSocial || cuit;
             const tieneClave = !!(claveAFIP || claveATM);
             // Si hay clave, el alert de "creado" se lo dejamos a la verificación
             // (que avisa OK/fallo). Sin clave, avisamos el alta acá y listo.
@@ -873,7 +870,6 @@ async function createUser() {
             document.getElementById('claveAFIP').value = '';
             document.getElementById('claveATM').value = '';
             document.getElementById('cuit').value = '';
-            document.getElementById('cuil').value = '';
             document.getElementById('tipoContribuyente').value = '';
             document.getElementById('apellido').value = '';
             document.getElementById('razonSocial').value = '';
@@ -885,8 +881,9 @@ async function createUser() {
             window.empresasCliente = [];
             window.cuitAsociados = [];
 
-            // Cerrar formulario y recargar lista
+            // Cerrar formulario, volver a mostrar la lista y recargarla
             document.getElementById('createSection').classList.add('hidden');
+            document.querySelector('.users-section')?.classList.remove('hidden');
             await loadUsers();
 
             // Flujo unificado: al guardar probamos la clave automáticamente y
@@ -894,8 +891,7 @@ async function createUser() {
             // aparte en la lista). Ojo: esto abre un navegador y hace login real,
             // así que "Guardar" ahora tarda lo que tarde la verificación.
             const creado = (window.allUsers || []).find(u =>
-                (cuit && String(u.cuit) === String(cuit)) ||
-                (cuil && String(u.cuil) === String(cuil))
+                String(u.cuit) === String(cuit)
             );
             if (creado) {
                 if (tieneClave) {
@@ -1239,6 +1235,12 @@ function displayUsers(users) {
         const controlAnalizar = renderControlAnalizar(user, nombreSafe);
 
         // Badge del estudio (si pertenece a uno). El color viene del registro de grupos.
+        // Nombre a mostrar: un cliente recién creado solo con CUIT no tiene nombre
+        // (se completa al probar la clave) → no pintar "null". Escapado por si trae < " etc.
+        const nombreMostrado = escaparHtml(
+            [user.nombre, user.apellido].filter(Boolean).join(' ').trim() || '(sin nombre)'
+        );
+
         const grupo = grupoPorId(user.grupoId);
         const badgeEstudio = grupo
             ? `<div class="badge-estudio" style="--badge-color:${escaparHtml(grupo.color || '#888')}" title="Estudio: ${escaparHtml(grupo.nombre)}">🏢 ${escaparHtml(grupo.nombre)}</div>`
@@ -1250,7 +1252,7 @@ function displayUsers(users) {
                     <input type="checkbox" class="user-checkbox" data-user-id="${user.id}">
                 </label>
                 <div class="user-info">
-                    <div class="user-name" title="${user.nombre || ''} ${user.apellido || ''}">👤 ${user.nombre} ${user.apellido || ''}</div>
+                    <div class="user-name" title="${nombreMostrado}">👤 ${nombreMostrado}</div>
                     <div class="user-details">🆔 CUIT/L: ${user.cuit || user.cuil || 'N/A'}</div>
                     ${badgeEstudio}
                 </div>
@@ -1260,14 +1262,34 @@ function displayUsers(users) {
                 <div class="user-actions">
                     ${controlProbar}
                     ${controlAnalizar}
-                    <button class="btn btn-edit" title="Editar cliente" onclick="window.editUser('${user.id}', '${user.nombre}', '${user.claveAFIP || ''}', '${user.claveATM || ''}', '${user.cuit || ''}', '${user.cuil || ''}', '${user.tipoContribuyente || ''}', '${user.apellido || ''}', ${user.analizado_afip === true})">✏️</button>
-                    <button class="btn btn-delete" title="Eliminar cliente" onclick="window.deleteUser('${user.id}', '${user.nombre}')">🗑️</button>
+                    <button class="btn btn-edit" title="Editar cliente" data-accion="editar" data-id="${user.id}">✏️</button>
+                    <button class="btn btn-delete" title="Eliminar cliente" data-accion="eliminar" data-id="${user.id}">🗑️</button>
                 </div>
             </div>
         `;
     }).join('');
 
     usersList.innerHTML = usersHTML;
+
+    // Editar/Eliminar por delegación: el id viaja en data-id (atributo), así un nombre
+    // con comilla o "<" no puede romper el botón como pasaba al interpolarlo en onclick.
+    // El nombre que piden esas funciones se busca en window.allUsers por id.
+    if (!usersList.dataset.accionesAtadas) {
+        usersList.dataset.accionesAtadas = '1';
+        usersList.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-accion]');
+            if (!btn) return;
+            const u = (window.allUsers || []).find(x => String(x.id) === String(btn.dataset.id));
+            if (!u) return;
+            if (btn.dataset.accion === 'editar') {
+                window.editUser(u.id, u.nombre || '', u.claveAFIP || '', u.claveATM || '',
+                    u.cuit || '', u.cuil || '', u.tipoContribuyente || '', u.apellido || '',
+                    u.analizado_afip === true);
+            } else if (btn.dataset.accion === 'eliminar') {
+                window.deleteUser(u.id, [u.nombre, u.apellido].filter(Boolean).join(' ').trim() || u.cuit || '');
+            }
+        });
+    }
 
     // Después de pintar las filas: los checkboxes ya existen, así que los botones de
     // lote pueden leer la selección y decir a cuántos van a alcanzar.
@@ -1407,8 +1429,15 @@ window.toggleSection = function(sectionId) {
             // ✅ RESETEAR COMPLETAMENTE EL FORMULARIO DE CREACIÓN
             resetCreateForm();
 
+            // Mientras se da de alta, la lista no se muestra (igual que en Editar).
+            document.querySelector('.users-section')?.classList.add('hidden');
+
             // Scroll suave a la sección
             section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        // Cerrar el alta (✖ Cerrar / Cancelar) vuelve a mostrar la lista.
+        if (sectionId === 'createSection' && section.classList.contains('hidden')) {
+            document.querySelector('.users-section')?.classList.remove('hidden');
         }
         if (sectionId === 'editForm' && !section.classList.contains('hidden')) {
             document.getElementById('createSection')?.classList.add('hidden');
@@ -1429,7 +1458,6 @@ function resetCreateForm() {
     document.getElementById('nombre').value = '';
     document.getElementById('apellido').value = '';
     document.getElementById('cuit').value = '';
-    document.getElementById('cuil').value = '';
     document.getElementById('tipoContribuyente').value = '';
     document.getElementById('claveAFIP').value = '';
     document.getElementById('claveATM').value = '';
@@ -1438,7 +1466,6 @@ function resetCreateForm() {
     document.getElementById('nombre').disabled = false;
     document.getElementById('apellido').disabled = false;
     document.getElementById('cuit').disabled = false;
-    document.getElementById('cuil').disabled = false;
     document.getElementById('tipoContribuyente').disabled = false;
     document.getElementById('claveAFIP').disabled = false;
     document.getElementById('claveATM').disabled = false;
@@ -1464,6 +1491,9 @@ function resetCreateForm() {
         btn.classList.remove('active');
         btn.textContent = '👁️';
     });
+
+    // Clave AFIP vacía → Tipo Contribuyente vuelve a no-obligatorio.
+    actualizarObligatoriosCondicionales();
 
     console.log('✅ Formulario de creación reseteado completamente');
 }
@@ -1539,10 +1569,13 @@ window.editUser = async function (id, nombre, claveAFIP, claveATM, cuit, cuil, t
     document.getElementById('editNombre').value = nombre;
     document.getElementById('editClaveAFIP').value = claveAFIP;
     document.getElementById('editClaveATM').value = claveATM;
-    document.getElementById('editCuit').value = cuit;
-    document.getElementById('editCuil').value = cuil;
+    // Campo único CUIT / CUIL: un cliente viejo cargado solo con CUIL lo muestra
+    // acá y al guardar queda como cuit.
+    document.getElementById('editCuit').value = cuit || cuil || '';
     document.getElementById('editTipoContribuyente').value = tipoContribuyente;
     document.getElementById('editApellido').value = apellido;
+    // Si ya tiene Clave AFIP, Tipo Contribuyente arranca marcado como obligatorio.
+    actualizarObligatoriosCondicionales();
 
     actualizarEstadoAnalisisEnEdicion();
 
@@ -1685,7 +1718,8 @@ window.updateUser = async function() {
     const claveAFIP = document.getElementById('editClaveAFIP').value.trim();
     const claveATM = document.getElementById('editClaveATM').value.trim();
     const cuit = document.getElementById('editCuit').value.trim();
-    const cuil = document.getElementById('editCuil').value.trim();
+    // El CUIL guardado (si había) se conserva tal cual: el form ya no lo edita.
+    const cuil = window.currentEditingUser.cuil || '';
     const tipoContribuyente = document.getElementById('editTipoContribuyente').value;
     const apellido = document.getElementById('editApellido').value.trim();
 
@@ -1693,19 +1727,17 @@ window.updateUser = async function() {
     //     showAlert('Por favor completa nombre y Clave AFIP', 'error');
     //     return;
     // }
-    if (!cuit && !cuil) {
-        showAlert('Debes ingresar CUIT o CUIL', 'error');
+    if (!cuit) {
+        showAlert('Debes ingresar el CUIT / CUIL', 'error');
         return;
     }
-    if (cuit && (cuit.length !== 11 || !/^\d+$/.test(cuit))) {
-        showAlert('CUIT debe tener exactamente 11 números', 'error');
+    if (cuit.length !== 11 || !/^\d+$/.test(cuit)) {
+        showAlert('El CUIT / CUIL debe tener exactamente 11 números', 'error');
         return;
     }
-    if (cuil && (cuil.length !== 11 || !/^\d+$/.test(cuil))) {
-        showAlert('CUIL debe tener exactamente 11 números', 'error');
-        return;
-    }
-    if (tipoContribuyente !== "B" && tipoContribuyente !== "C") {
+    // Igual que en el alta: el tipo solo se exige si hay Clave AFIP (sin clave no
+    // se usa para nada, y pedirlo igual era contradictorio con la marca del form).
+    if (claveAFIP && tipoContribuyente !== "B" && tipoContribuyente !== "C") {
         showAlert('Selecciona el tipo de contribuyente', 'error');
         return;
     }
@@ -1721,7 +1753,7 @@ window.updateUser = async function() {
 
         const userData = {
             id: window.currentEditingUser.id,
-            tipo: inferirTipoPorCuit(cuit, cuil),
+            tipo: inferirTipoPorCuit(cuit),
             razonSocial,
             nombre,
             apellido,
@@ -2745,3 +2777,21 @@ async function reanalizarTodos() {
             'Los datos de empresas y puntos de venta se reemplazan por el scraping fresco.\n\n¿Continuar?'
     });
 }
+
+// ===== Marca de obligatorio condicional =====
+// Un <label data-obligatorio-si="idCampo"> se marca como obligatorio (asterisco +
+// color) solo mientras ese campo tenga algo escrito. Caso: Tipo Contribuyente es
+// obligatorio en el alta únicamente si se carga Clave AFIP (ver createUser).
+// Delegado en document: anda aunque el HTML de la vista se inyecte después, y el
+// reset del form (value = '') se cubre al tipear de nuevo o al abrir el alta.
+function actualizarObligatoriosCondicionales() {
+    document.querySelectorAll('label[data-obligatorio-si]').forEach(label => {
+        const campo = document.getElementById(label.dataset.obligatorioSi);
+        label.classList.toggle('campo-obligatorio', !!(campo && campo.value.trim()));
+    });
+}
+document.addEventListener('input', (e) => {
+    if (e.target && document.querySelector(`label[data-obligatorio-si="${e.target.id}"]`)) {
+        actualizarObligatoriosCondicionales();
+    }
+});
