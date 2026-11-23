@@ -18,18 +18,18 @@ function storeMemoria(inicial) {
 function datosBase() {
     return [
         {
-            id: 1, cuit: '27334617977', tipo: 'fisica', razonSocial: 'MORALES DEBORA',
-            nombre: 'Debora', apellido: 'Morales',
-            claveAFIP: 'deboraAFIP', estado_afip: 'validado',
-            claveATM: 'deboraATM', estado_atm: 'validado',
+            id: 1, cuit: '27111111117', tipo: 'fisica', razonSocial: 'GOMEZ MARTA',
+            nombre: 'Marta', apellido: 'Gomez',
+            claveAFIP: 'martaAFIP', estado_afip: 'validado',
+            claveATM: 'martaATM', estado_atm: 'validado',
             representanteAfipCuit: null,
             puntosDeVenta: [{ numero: '00001' }]
         },
         {
-            id: 2, cuit: '30718609700', tipo: 'juridica', razonSocial: 'EL PAPI SAS',
+            id: 2, cuit: '30222222229', tipo: 'juridica', razonSocial: 'EL ROBLE SAS',
             claveAFIP: null, estado_afip: 'no_aplica',
-            claveATM: 'papiATM', estado_atm: 'validado',
-            representanteAfipCuit: '27334617977',
+            claveATM: 'robleATM', estado_atm: 'validado',
+            representanteAfipCuit: '27111111117',
             puntosDeVenta: [{ numero: '00001' }]
         }
     ];
@@ -38,10 +38,10 @@ function datosBase() {
 // ── normalizador ─────────────────────────────────────────────────────────────
 test('normalizarContribuyente: cuit a string, descarta campos desconocidos, defaults', () => {
     const n = normalizarContribuyente({
-        cuit: 30718609700, razonSocial: ' EL PAPI ', campoBasura: 'x', estado_afip: 'cualquiera'
+        cuit: 30222222229, razonSocial: ' EL ROBLE ', campoBasura: 'x', estado_afip: 'cualquiera'
     });
-    assert.strictEqual(n.cuit, '30718609700');           // string
-    assert.strictEqual(n.razonSocial, 'EL PAPI');        // trim
+    assert.strictEqual(n.cuit, '30222222229');           // string
+    assert.strictEqual(n.razonSocial, 'EL ROBLE');        // trim
     assert.strictEqual('campoBasura' in n, false);       // lista blanca: se descarta
     assert.strictEqual(n.estado_afip, 'no_aplica');      // estado inválido → default
     assert.strictEqual(n.tipo, 'juridica');              // sin nombre/apellido → jurídica
@@ -54,37 +54,37 @@ test('normalizador es idempotente', () => {
 });
 
 // ── listar ───────────────────────────────────────────────────────────────────
-test('listar(atm): El Papi puede operar (clave propia validada)', async () => {
+test('listar(atm): El Roble puede operar (clave propia validada)', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
     const items = await repo.listar({ servicio: 'atm' });
-    const papi = items.find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.puedeOperar, true);
-    assert.strictEqual(papi.esRepresentado, true);       // entra a AFIP por Debora
-    assert.strictEqual(papi.nombreMostrado, 'EL PAPI SAS');
+    const roble = items.find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.puedeOperar, true);
+    assert.strictEqual(roble.esRepresentado, true);       // entra a AFIP por Marta
+    assert.strictEqual(roble.nombreMostrado, 'EL ROBLE SAS');
 });
 
-test('listar(facturacion): El Papi opera vía representante validado + tiene PDV', async () => {
+test('listar(facturacion): El Roble opera vía representante validado + tiene PDV', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
     const items = await repo.listar({ servicio: 'facturacion' });
-    assert.strictEqual(items.find(i => i.cuit === '30718609700').puedeOperar, true);
+    assert.strictEqual(items.find(i => i.cuit === '30222222229').puedeOperar, true);
 });
 
-test('listar(facturacion): si el representante NO está validado, El Papi no puede', async () => {
+test('listar(facturacion): si el representante NO está validado, El Roble no puede', async () => {
     const datos = datosBase();
-    datos[0].estado_afip = 'pendiente';                  // Debora sin validar
+    datos[0].estado_afip = 'pendiente';                  // Marta sin validar
     const repo = crearContribuyenteRepo(storeMemoria(datos));
-    const papi = (await repo.listar({ servicio: 'facturacion' })).find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.puedeOperar, false);
-    assert.match(papi.motivoNoOpera, /representante sin validar/);
+    const roble = (await repo.listar({ servicio: 'facturacion' })).find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.puedeOperar, false);
+    assert.match(roble.motivoNoOpera, /representante sin validar/);
 });
 
 test('listar(facturacion): sin PDV → no puede facturar', async () => {
     const datos = datosBase();
     datos[1].puntosDeVenta = [];
     const repo = crearContribuyenteRepo(storeMemoria(datos));
-    const papi = (await repo.listar({ servicio: 'facturacion' })).find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.puedeOperar, false);
-    assert.match(papi.motivoNoOpera, /puntos de venta/);
+    const roble = (await repo.listar({ servicio: 'facturacion' })).find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.puedeOperar, false);
+    assert.match(roble.motivoNoOpera, /puntos de venta/);
 });
 
 test('listar NUNCA devuelve claves', async () => {
@@ -99,65 +99,65 @@ test('listar NUNCA devuelve claves', async () => {
 // ── resolverAcceso cableado ──────────────────────────────────────────────────
 test('resolverAcceso del repo trae al representante real', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
-    const afip = await repo.resolverAcceso('30718609700', 'afip');
-    assert.strictEqual(afip.loginCuit, '27334617977');
-    assert.strictEqual(afip.loginClave, 'deboraAFIP');
-    assert.strictEqual(afip.objetivoCuit, '30718609700');
+    const afip = await repo.resolverAcceso('30222222229', 'afip');
+    assert.strictEqual(afip.loginCuit, '27111111117');
+    assert.strictEqual(afip.loginClave, 'martaAFIP');
+    assert.strictEqual(afip.objetivoCuit, '30222222229');
     assert.strictEqual(afip.requiereElegirEmpresa, true);
 });
 
 // ── CRUD ─────────────────────────────────────────────────────────────────────
 test('crear rechaza CUIT duplicado e inválido', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
-    await assert.rejects(() => repo.crear({ cuit: '27334617977', razonSocial: 'X' }), { code: 'CUIT_DUPLICADO' });
+    await assert.rejects(() => repo.crear({ cuit: '27111111117', razonSocial: 'X' }), { code: 'CUIT_DUPLICADO' });
     await assert.rejects(() => repo.crear({ cuit: '123', razonSocial: 'X' }), { code: 'CUIT_INVALIDO' });
 });
 
 test('actualizar: cambiar claveAFIP resetea estado_afip a pendiente', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
-    const upd = await repo.actualizar('27334617977', { claveAFIP: 'nueva' });
+    const upd = await repo.actualizar('27111111117', { claveAFIP: 'nueva' });
     assert.strictEqual(upd.estado_afip, 'pendiente');
 });
 
 test('borrar bloquea si representa a otros y reporta dependientes', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
-    const r = await repo.borrar('27334617977');          // Debora representa a El Papi
+    const r = await repo.borrar('27111111117');          // Marta representa a El Roble
     assert.strictEqual(r.ok, false);
-    assert.deepStrictEqual(r.dependientes, ['30718609700']);
+    assert.deepStrictEqual(r.dependientes, ['30222222229']);
 });
 
 test('borrar funciona si no representa a nadie', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
-    const r = await repo.borrar('30718609700');          // El Papi no representa a nadie
+    const r = await repo.borrar('30222222229');          // El Roble no representa a nadie
     assert.strictEqual(r.ok, true);
-    assert.strictEqual(await repo.getByCuit('30718609700'), null);
+    assert.strictEqual(await repo.getByCuit('30222222229'), null);
 });
 
 // ── actualizar clave desde afuera de Clientes (lanzador) ─────────────────────
 test('actualizarClave(afip) de un representado guarda en el REPRESENTANTE, no en él', async () => {
     const store = storeMemoria(datosBase());
     const repo = crearContribuyenteRepo(store);
-    const info = await repo.actualizarClave('30718609700', 'afip', 'nuevaDebora');
+    const info = await repo.actualizarClave('30222222229', 'afip', 'nuevaMarta');
     assert.strictEqual(info.esRepresentante, true);
-    assert.strictEqual(info.titular.cuit, '27334617977');
-    const [debora, papi] = store.dump();
-    assert.strictEqual(debora.claveAFIP, 'nuevaDebora');
-    assert.strictEqual(debora.estado_afip, 'pendiente');   // hasta que un login la confirme
-    assert.strictEqual(papi.claveAFIP, null);              // invariante intacto
+    assert.strictEqual(info.titular.cuit, '27111111117');
+    const [marta, roble] = store.dump();
+    assert.strictEqual(marta.claveAFIP, 'nuevaMarta');
+    assert.strictEqual(marta.estado_afip, 'pendiente');   // hasta que un login la confirme
+    assert.strictEqual(roble.claveAFIP, null);              // invariante intacto
 });
 
 test('actualizarClave(atm) siempre es la propia', async () => {
     const store = storeMemoria(datosBase());
     const repo = crearContribuyenteRepo(store);
-    const info = await repo.actualizarClave('30718609700', 'atm', 'nuevaPapi');
+    const info = await repo.actualizarClave('30222222229', 'atm', 'nuevaRoble');
     assert.strictEqual(info.esRepresentante, false);
-    assert.strictEqual(store.dump()[1].claveATM, 'nuevaPapi');
+    assert.strictEqual(store.dump()[1].claveATM, 'nuevaRoble');
     assert.strictEqual(store.dump()[1].estado_atm, 'pendiente');
 });
 
 test('actualizarClave rechaza clave vacía', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
-    await assert.rejects(repo.actualizarClave('27334617977', 'afip', '  '), { code: 'CLAVE_VACIA' });
+    await assert.rejects(repo.actualizarClave('27111111117', 'afip', '  '), { code: 'CLAVE_VACIA' });
 });
 
 test('listar(atm): clave sin validar → no opera pero tieneAcceso; invalida → motivo "incorrecta"', async () => {
@@ -165,10 +165,10 @@ test('listar(atm): clave sin validar → no opera pero tieneAcceso; invalida →
     datos[0].estado_atm = 'pendiente';
     datos[1].estado_atm = 'invalido';
     const items = await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'atm' });
-    const [debora, papi] = items;
-    assert.strictEqual(debora.puedeOperar, false);
-    assert.strictEqual(debora.tieneAcceso, true);
-    assert.match(papi.motivoNoOpera, /incorrecta/);
+    const [marta, roble] = items;
+    assert.strictEqual(marta.puedeOperar, false);
+    assert.strictEqual(marta.tieneAcceso, true);
+    assert.match(roble.motivoNoOpera, /incorrecta/);
 });
 
 test('registrarVerificacion marca el estado del titular', async () => {
@@ -176,74 +176,74 @@ test('registrarVerificacion marca el estado del titular', async () => {
     datos[0].estado_afip = 'pendiente';
     const store = storeMemoria(datos);
     const repo = crearContribuyenteRepo(store);
-    await repo.registrarVerificacion('27334617977', 'afip', 'validado');
+    await repo.registrarVerificacion('27111111117', 'afip', 'validado');
     assert.strictEqual(store.dump()[0].estado_afip, 'validado');
-    assert.strictEqual(store.dump()[0].claveAFIP, 'deboraAFIP');  // no toca la clave
+    assert.strictEqual(store.dump()[0].claveAFIP, 'martaAFIP');  // no toca la clave
 });
 
 test('listar(facturacion): clave sin validar + sin PDV → no se deja elegir (tieneAcceso false)', async () => {
     const datos = datosBase();
     datos[0].estado_afip = 'pendiente';
     datos[1].puntosDeVenta = [];
-    const papi = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
-        .find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.tieneAcceso, false);
-    assert.strictEqual(papi.problemaClave, true);
+    const roble = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
+        .find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.tieneAcceso, false);
+    assert.strictEqual(roble.problemaClave, true);
 });
 
 test('listar(facturacion): clave OK pero sin PDV → no es problema de clave', async () => {
     const datos = datosBase();
     datos[1].puntosDeVenta = [];
-    const papi = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
-        .find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.problemaClave, false);
-    assert.strictEqual(papi.sinPuntosDeVenta, true);   // → botón "Traer PDV"
+    const roble = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
+        .find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.problemaClave, false);
+    assert.strictEqual(roble.sinPuntosDeVenta, true);   // → botón "Traer PDV"
 });
 
 test('listar(facturacion): sin PDV y nunca analizado → "sin traer", pdvRevisado false', async () => {
     const datos = datosBase();
     datos[1].puntosDeVenta = [];
-    const papi = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
-        .find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.motivoNoOpera, 'puntos de venta sin traer');
-    assert.strictEqual(papi.pdvRevisado, false);
+    const roble = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
+        .find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.motivoNoOpera, 'puntos de venta sin traer');
+    assert.strictEqual(roble.pdvRevisado, false);
 });
 
 test('listar(facturacion): analizado con 0 PDV → "AFIP no le tiene" con la fecha', async () => {
     const datos = datosBase();
     datos[1].puntosDeVenta = [];
     datos[1].puntosDeVentaActualizados = '2026-10-05T15:00:00.000Z';
-    const papi = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
-        .find(i => i.cuit === '30718609700');
-    assert.match(papi.motivoNoOpera, /^AFIP no le tiene puntos de venta \(revisado \d{2}\/\d{2}\/2026\)$/);
-    assert.strictEqual(papi.pdvRevisado, true);
-    assert.strictEqual(papi.sinPuntosDeVenta, true);   // el botón sigue (puede dar de alta uno después)
+    const roble = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
+        .find(i => i.cuit === '30222222229');
+    assert.match(roble.motivoNoOpera, /^AFIP no le tiene puntos de venta \(revisado \d{2}\/\d{2}\/2026\)$/);
+    assert.strictEqual(roble.pdvRevisado, true);
+    assert.strictEqual(roble.sinPuntosDeVenta, true);   // el botón sigue (puede dar de alta uno después)
 });
 
 test('listar(facturacion): clave sin validar + sin PDV → el problema es la clave, no los PDV', async () => {
     const datos = datosBase();
     datos[0].estado_afip = 'pendiente';
     datos[1].puntosDeVenta = [];
-    const papi = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
-        .find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.sinPuntosDeVenta, false);
+    const roble = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'facturacion' }))
+        .find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.sinPuntosDeVenta, false);
 });
 
 test('listar(afip): sin PDV no importa fuera de facturación', async () => {
     const datos = datosBase();
     datos[1].puntosDeVenta = [];
-    const papi = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'afip' }))
-        .find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.sinPuntosDeVenta, false);
+    const roble = (await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'afip' }))
+        .find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.sinPuntosDeVenta, false);
 });
 
 test('listar(afip): representante con clave incorrecta → el representado tiene claveIncorrecta', async () => {
     const datos = datosBase();
     datos[0].estado_afip = 'invalido';
     const items = await crearContribuyenteRepo(storeMemoria(datos)).listar({ servicio: 'afip' });
-    const papi = items.find(i => i.cuit === '30718609700');
-    assert.strictEqual(papi.claveIncorrecta, true);
-    assert.match(papi.motivoNoOpera, /representante incorrecta/);
+    const roble = items.find(i => i.cuit === '30222222229');
+    assert.strictEqual(roble.claveIncorrecta, true);
+    assert.match(roble.motivoNoOpera, /representante incorrecta/);
 });
 
 test('listar(afip): clave pendiente → no es incorrecta', async () => {

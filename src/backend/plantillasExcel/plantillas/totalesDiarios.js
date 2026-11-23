@@ -34,7 +34,7 @@ const {
 
 const ID = 'totalesDiarios';
 const NOMBRE = 'Totales diarios';
-const DESCRIPCION = 'Ventas diarias cargadas a mano → total por día, con avisos de posibles errores de carga (ej. Landes).';
+const DESCRIPCION = 'Ventas diarias cargadas a mano → total por día, con avisos de posibles errores de carga.';
 const COLOR = '#a4532a';   // terracota (antes verde: se confundía con ATM)
 const ICONO = '📅';
 

@@ -5,12 +5,12 @@ const { crearAvisoProgreso } = require('./avisoProgreso.js');
 test('aviso de cliente: contrato completo y el nombre NO va en el mensaje', () => {
     const avisos = [];
     const aviso = crearAvisoProgreso(a => avisos.push(a), 3);
-    const avisarCliente = aviso.paraCliente({ id: 7, cuit: '30718985699', nombre: 'LANDES S. A. S.' });
+    const avisarCliente = aviso.paraCliente({ id: 7, cuit: '30000000007', nombre: 'EMPRESA EJEMPLO S. A.' });
 
     avisarCliente('info', 'Iniciando sesión en ATM...');
 
     assert.deepStrictEqual(avisos[0], {
-        tipo: 'progreso', id: 7, cuit: '30718985699', nombre: 'LANDES S. A. S.',
+        tipo: 'progreso', id: 7, cuit: '30000000007', nombre: 'EMPRESA EJEMPLO S. A.',
         estado: 'info', mensaje: 'Iniciando sesión en ATM...', procesados: 0, total: 3, final: false
     });
 });

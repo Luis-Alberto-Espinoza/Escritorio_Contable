@@ -16,7 +16,7 @@ function storeMemoria(inicial) {
 
 function base() {
     return [{
-        id: 1, cuit: '27334617977', tipo: 'fisica', razonSocial: 'MORALES DEBORA',
+        id: 1, cuit: '27111111117', tipo: 'fisica', razonSocial: 'GOMEZ MARTA',
         claveAFIP: 'buena', estado_afip: 'pendiente',
         claveATM: 'atmKey', estado_atm: 'validado'
     }];
@@ -25,14 +25,14 @@ function base() {
 test('éxito con la clave guardada → validado', async () => {
     const store = storeMemoria(base());
     const registrar = crearRegistradorLogin(crearContribuyenteRepo(store));
-    await registrar({ canal: 'afip', cuit: '27334617977', clave: 'buena', resultado: { success: true } });
+    await registrar({ canal: 'afip', cuit: '27111111117', clave: 'buena', resultado: { success: true } });
     assert.strictEqual(store.dump()[0].estado_afip, 'validado');
 });
 
 test('clave incorrecta con la clave guardada → invalido con el mensaje', async () => {
     const store = storeMemoria(base());
     const registrar = crearRegistradorLogin(crearContribuyenteRepo(store));
-    await registrar({ canal: 'atm', cuit: '27334617977', clave: 'atmKey',
+    await registrar({ canal: 'atm', cuit: '27111111117', clave: 'atmKey',
         resultado: { success: false, error: 'INVALID_CREDENTIALS', message: 'Clave incorrecta' } });
     assert.strictEqual(store.dump()[0].estado_atm, 'invalido');
     assert.strictEqual(store.dump()[0].errorAtm, 'Clave incorrecta');
@@ -42,7 +42,7 @@ test('captcha o timeout NO tocan el estado', async () => {
     const store = storeMemoria(base());
     const registrar = crearRegistradorLogin(crearContribuyenteRepo(store));
     for (const error of ['CAPTCHA_BLOQUEO', 'TIMEOUT', 'UNEXPECTED_ERROR']) {
-        await registrar({ canal: 'afip', cuit: '27334617977', clave: 'buena', resultado: { success: false, error } });
+        await registrar({ canal: 'afip', cuit: '27111111117', clave: 'buena', resultado: { success: false, error } });
     }
     assert.strictEqual(store.dump()[0].estado_afip, 'pendiente');
 });
@@ -50,7 +50,7 @@ test('captcha o timeout NO tocan el estado', async () => {
 test('otra clave (ej. lanzador manual) NO toca el estado de la guardada', async () => {
     const store = storeMemoria(base());
     const registrar = crearRegistradorLogin(crearContribuyenteRepo(store));
-    await registrar({ canal: 'afip', cuit: '27334617977', clave: 'otra',
+    await registrar({ canal: 'afip', cuit: '27111111117', clave: 'otra',
         resultado: { success: false, error: 'INVALID_CREDENTIALS' } });
     assert.strictEqual(store.dump()[0].estado_afip, 'pendiente');
 });

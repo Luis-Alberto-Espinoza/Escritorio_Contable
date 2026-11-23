@@ -17,17 +17,17 @@ function storeMemoria(inicial) {
 function datosBase() {
     return [
         {
-            id: 1, cuit: '27334617977', tipo: 'fisica', razonSocial: 'MORALES DEBORA',
-            nombre: 'Debora', apellido: 'Morales',
+            id: 1, cuit: '27111111117', tipo: 'fisica', razonSocial: 'GOMEZ MARTA',
+            nombre: 'Marta', apellido: 'Gomez',
             claveAFIP: 'vieja', estado_afip: 'invalido',
             claveATM: null, estado_atm: 'no_aplica',
             representanteAfipCuit: null
         },
         {
-            id: 2, cuit: '30718609700', tipo: 'juridica', razonSocial: 'EL PAPI SAS',
+            id: 2, cuit: '30222222229', tipo: 'juridica', razonSocial: 'EL ROBLE SAS',
             claveAFIP: null, estado_afip: 'no_aplica',
-            claveATM: 'papiATM', estado_atm: 'validado',
-            representanteAfipCuit: '27334617977'
+            claveATM: 'robleATM', estado_atm: 'validado',
+            representanteAfipCuit: '27111111117'
         }
     ];
 }
@@ -39,8 +39,8 @@ test('estadoGuardado: CUIT nuevo → no existe', async () => {
 
 test('estadoGuardado: representado en AFIP lo marca, en ATM no', async () => {
     const repo = crearContribuyenteRepo(storeMemoria(datosBase()));
-    assert.strictEqual((await estadoGuardado(repo, '30718609700', 'afip')).esRepresentado, true);
-    assert.strictEqual((await estadoGuardado(repo, '30718609700', 'atm')).esRepresentado, false);
+    assert.strictEqual((await estadoGuardado(repo, '30222222229', 'afip')).esRepresentado, true);
+    assert.strictEqual((await estadoGuardado(repo, '30222222229', 'atm')).esRepresentado, false);
 });
 
 test('CUIT nuevo: crea con razón social y la clave validada', async () => {
@@ -64,19 +64,19 @@ test('CUIT nuevo sin nombre → NOMBRE_VACIO', async () => {
 test('CUIT existente: actualiza la clave y queda validada (no pendiente)', async () => {
     const store = storeMemoria(datosBase());
     const repo = crearContribuyenteRepo(store);
-    const r = await guardarDesdeLanzador(repo, { cuit: '27334617977', canal: 'afip', clave: 'nueva' });
+    const r = await guardarDesdeLanzador(repo, { cuit: '27111111117', canal: 'afip', clave: 'nueva' });
     assert.strictEqual(r.accion, 'actualizado');
-    const debora = store.dump()[0];
-    assert.strictEqual(debora.claveAFIP, 'nueva');
-    assert.strictEqual(debora.estado_afip, 'validado');
+    const marta = store.dump()[0];
+    assert.strictEqual(marta.claveAFIP, 'nueva');
+    assert.strictEqual(marta.estado_afip, 'validado');
 });
 
 test('representado en AFIP: no guarda nada (ni en él ni en el representante)', async () => {
     const store = storeMemoria(datosBase());
     const repo = crearContribuyenteRepo(store);
-    await assert.rejects(guardarDesdeLanzador(repo, { cuit: '30718609700', canal: 'afip', clave: 'x' }),
+    await assert.rejects(guardarDesdeLanzador(repo, { cuit: '30222222229', canal: 'afip', clave: 'x' }),
         { code: 'ES_REPRESENTADO' });
-    const [debora, papi] = store.dump();
-    assert.strictEqual(debora.claveAFIP, 'vieja');
-    assert.strictEqual(papi.claveAFIP, null);
+    const [marta, roble] = store.dump();
+    assert.strictEqual(marta.claveAFIP, 'vieja');
+    assert.strictEqual(roble.claveAFIP, null);
 });

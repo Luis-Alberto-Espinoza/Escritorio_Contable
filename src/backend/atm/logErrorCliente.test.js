@@ -22,7 +22,7 @@ test('clave incorrecta: una línea, sin el objeto error (sin pila)', () => {
 
 test('error inesperado: se pasa el objeto error (con pila)', () => {
     const error = new Error('Cannot read properties of undefined');
-    const { resultado, salida } = capturar(() => logErrorCliente('Tasa Cero', 'Landes', error));
+    const { resultado, salida } = capturar(() => logErrorCliente('Tasa Cero', 'Empresa Ejemplo', error));
     assert.strictEqual(resultado, false);
     assert.strictEqual(salida[0][1], error);
 });

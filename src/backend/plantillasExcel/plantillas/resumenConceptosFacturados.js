@@ -19,7 +19,7 @@ const {
 
 const ID = 'resumenConceptosFacturados';
 const NOMBRE = 'Resumen de conceptos facturados';
-const DESCRIPCION = 'Grilla de conceptos facturados → resumen de Neto e IVA por actividad y tipo de comprobante (ej. Vinos).';
+const DESCRIPCION = 'Grilla de conceptos facturados → resumen de Neto e IVA por actividad y tipo de comprobante.';
 // Identidad visual del botón (la define la plantilla, el usuario no la edita por ahora).
 const COLOR = '#8e2c48';
 const ICONO = '🧾';

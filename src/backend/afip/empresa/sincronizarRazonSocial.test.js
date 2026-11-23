@@ -18,24 +18,24 @@ test('pisa el apodo cargado a mano con la razón social de AFIP', () => {
 });
 
 test('no toca la fila si solo difieren mayúsculas o tildes (el matcher ya las perdona)', () => {
-    const fila = { cuit: '27334617977', razonSocial: 'Morales Débora' };
-    assert.deepStrictEqual(sincronizarRazonSocial(fila, 'MORALES DEBORA'), {});
+    const fila = { cuit: '27111111117', razonSocial: 'Gómez Marta' };
+    assert.deepStrictEqual(sincronizarRazonSocial(fila, 'GOMEZ MARTA'), {});
 });
 
 test('no toca la fila si la razón social ya es idéntica', () => {
-    const fila = { cuit: '30718609700', razonSocial: 'EL PAPI SAS' };
-    assert.deepStrictEqual(sincronizarRazonSocial(fila, 'EL PAPI SAS'), {});
+    const fila = { cuit: '30222222229', razonSocial: 'EL ROBLE SAS' };
+    assert.deepStrictEqual(sincronizarRazonSocial(fila, 'EL ROBLE SAS'), {});
 });
 
 test('nunca pisa con vacío si AFIP no trajo nombre', () => {
-    const fila = { cuit: '30718609700', razonSocial: 'EL PAPI SAS' };
+    const fila = { cuit: '30222222229', razonSocial: 'EL ROBLE SAS' };
     assert.deepStrictEqual(sincronizarRazonSocial(fila, ''), {});
     assert.deepStrictEqual(sincronizarRazonSocial(fila, null), {});
     assert.deepStrictEqual(sincronizarRazonSocial(fila, '   '), {});
 });
 
 test('completa la razón social cuando la fila la tiene vacía', () => {
-    const fila = { cuit: '30718609700', razonSocial: '' };
+    const fila = { cuit: '30222222229', razonSocial: '' };
     assert.deepStrictEqual(
         sincronizarRazonSocial(fila, 'VIBRANIUM S. A. S.'),
         { razonSocial: 'VIBRANIUM S. A. S.' }
@@ -43,7 +43,7 @@ test('completa la razón social cuando la fila la tiene vacía', () => {
 });
 
 test('recorta espacios sobrantes de lo que trae AFIP', () => {
-    const fila = { cuit: '30718609700', razonSocial: 'VIEJO SA' };
+    const fila = { cuit: '30222222229', razonSocial: 'VIEJO SA' };
     assert.deepStrictEqual(
         sincronizarRazonSocial(fila, '  VASA S.A.  '),
         { razonSocial: 'VASA S.A.' }

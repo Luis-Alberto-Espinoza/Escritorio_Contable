@@ -3,18 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { buscarIndiceEmpresa } = require('./empresasDisponibles.js');
 
-const LISTA = ['EL PAPI TU TIENDA EXPRESS S. A. S.', 'MORALES DEBORA DEL CARMEN', 'SOL DE ABRIL FIDEICOMISO'];
+const LISTA = ['EL ROBLE MERCADO EJEMPLO S. A. S.', 'GOMEZ MARTA DEL VALLE', 'FIDEICOMISO DE PRUEBA'];
 
 test('S.a.s. cargado a mano matchea con "S. A. S." de AFIP (caso real)', () => {
-    const r = buscarIndiceEmpresa(LISTA, 'El Papi Tu Tienda Express S.a.s.');
+    const r = buscarIndiceEmpresa(LISTA, 'El Roble Mercado Ejemplo S.a.s.');
     assert.strictEqual(r.indice, 0);
     assert.match(r.criterio, /letras y numeros/);
 });
 
 test('los criterios anteriores siguen andando y van primero', () => {
-    assert.deepStrictEqual(buscarIndiceEmpresa(LISTA, 'SOL DE ABRIL FIDEICOMISO'), { indice: 2, criterio: 'exacto' });
-    assert.strictEqual(buscarIndiceEmpresa(LISTA, 'sol de abril fideicomiso').criterio, 'sin tildes/mayusculas');
-    assert.strictEqual(buscarIndiceEmpresa(LISTA, 'Debora del Carmen Morales').indice, 1);
+    assert.deepStrictEqual(buscarIndiceEmpresa(LISTA, 'FIDEICOMISO DE PRUEBA'), { indice: 2, criterio: 'exacto' });
+    assert.strictEqual(buscarIndiceEmpresa(LISTA, 'fideicomiso de prueba').criterio, 'sin tildes/mayusculas');
+    assert.strictEqual(buscarIndiceEmpresa(LISTA, 'Marta del Valle Gomez').indice, 1);
 });
 
 test('sin match → -1', () => {

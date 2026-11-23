@@ -191,7 +191,7 @@
                 <div class="bg-input-wrap">
                     <span class="bg-lupa" aria-hidden="true">🔍</span>
                     <input type="text" class="bg-input" autocomplete="off" spellcheck="false"
-                        placeholder="Buscá un servicio o un cliente… (ej. ddjj, iva, landes)">
+                        placeholder="Buscá un servicio o un cliente… (ej. ddjj, iva)">
                     <kbd class="bg-atajo">Ctrl+K</kbd>
                 </div>
                 <ul class="bg-resultados" role="listbox"></ul>

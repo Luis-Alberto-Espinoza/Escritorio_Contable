@@ -17,7 +17,7 @@
  *   ruedaTrabajando.mostrar({ servicio: 'ARCA', subservicio: 'Datos registrales',
  *                             mensaje: 'Iniciando sesión…', cliente, cuit, extra, actual, total });
  *   ruedaTrabajando.recibirAviso(aviso);          // ← lo normal en un lote, ver CONTRATO abajo
- *   ruedaTrabajando.cambiarCliente('LANDES S. A. S.', '30718985699');
+ *   ruedaTrabajando.cambiarCliente('EMPRESA EJEMPLO S. A.', '30000000007');
  *   ruedaTrabajando.cambiarMensaje('Descargando la constancia…');
  *   ruedaTrabajando.cambiarExtra('El navegador está oculto…');
  *   ruedaTrabajando.cambiarContador(2, 5);

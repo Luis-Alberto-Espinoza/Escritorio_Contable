@@ -136,7 +136,7 @@ function crearLanzadores() {
 
 function montarSelectorUsuariosA() {
     selectorUsuariosCT = new SelectorUsuarios('selector-usuarios-ct', {
-        fuente: 'contribuyentes',   // modelo plano: El Papi/LANDES aparecen vía su representante
+        fuente: 'contribuyentes',   // modelo plano: los representados aparecen vía su representante
         servicio: 'afip',
         // Lote: elegibles los de clave sin validar, NO los de clave incorrecta
         // (filtro de habilitados + botón "Clave"; ver actualizarClave.js)

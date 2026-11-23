@@ -1,4 +1,4 @@
-// Tests de la plantilla "Totales diarios" (Landes).
+// Tests de la plantilla "Totales diarios".
 // Correr con: node --test src/backend/plantillasExcel/totalesDiarios.test.js
 //
 // Hay dos tipos de test:
