@@ -1,5 +1,5 @@
 // plantillasExcel/plantillas/resumenConceptosFacturados.js
-// Plantilla 1: "Resumen de conceptos facturados" (primer caso: cliente de Vinos).
+// Plantilla 1: "Resumen de conceptos facturados".
 //
 // Entrada: una hoja (normalmente "Datos") con un renglón por ítem facturado.
 // Salida: una hoja "Resumen" (o una por mes: "Resumen 2026-08"...) con dos bloques

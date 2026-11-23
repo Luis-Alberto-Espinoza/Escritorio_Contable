@@ -1,7 +1,7 @@
 /**
  * Tests de la espera post-"Consultar" de retenciones ATM.
  *
- * Los escenarios son tiempos medidos en vivo contra ATM (CUIT 30711438781,
+ * Los escenarios son tiempos medidos en vivo contra ATM (un cliente real,
  * periodo 2026-08). El caso que importa es "Percepciones SIRCAR": el label
  * tardaba 5188ms y el codigo viejo, que cortaba a los 4000ms, lo reportaba
  * como cero registros y se salteaba la descarga sin avisar.

@@ -76,7 +76,7 @@ function inicializarVEP() {
 
     // Crear selector de usuarios
     selectorUsuarios = new SelectorUsuarios('selector-usuarios-vep', {
-        // Modelo plano: El Papi aparece operable (vía su representante). El backend
+        // Modelo plano: El Roble aparece operable (vía su representante). El backend
         // ya computó puedeOperar; no se usan campoCredencial/campoEstado.
         fuente: 'contribuyentes',
         servicio: 'afip',

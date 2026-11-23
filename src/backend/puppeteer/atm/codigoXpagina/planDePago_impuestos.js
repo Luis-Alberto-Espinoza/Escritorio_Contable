@@ -107,7 +107,7 @@ async function contarPlanes(page) {
 
 /**
  * Cierra los carteles de ZK que haya (con el botón Aceptar/OK/Cerrar o la X) y devuelve sus textos.
- * Ej. Debora (2026-10-23): "LISTA DE ERRORES … plan creado para débito directo con adhesión activa…"
+ * Ej. (2026-10-23): "LISTA DE ERRORES … plan creado para débito directo con adhesión activa…"
  * al elegir el plan: con el cartel abierto el clic en "Imprimir Constancia" no le llegaba a ATM.
  */
 async function cerrarCarteles(frame) {

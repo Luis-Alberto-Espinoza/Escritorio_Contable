@@ -31,8 +31,8 @@
  * usamos para la carpeta. Para física sin razón social cae a nombre+apellido, y
  * al cuit como último recurso.
  *
- * Ojo: NO usar nombre+apellido primero — AFIP muestra "MORALES DEBORA DEL CARMEN"
- * (razón social), no "Debora Morales", así que el match de empresa fallaba.
+ * Ojo: NO usar nombre+apellido primero — AFIP muestra "GOMEZ MARTA DEL VALLE"
+ * (razón social), no "Marta Gomez", así que el match de empresa fallaba.
  * @param {Object} c contribuyente
  * @returns {string}
  */

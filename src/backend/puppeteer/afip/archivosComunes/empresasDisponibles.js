@@ -51,8 +51,8 @@ function normalizarTokens(s) {
 /**
  * Version "solo letras y numeros": normalizaFuerte sin espacios ni signos.
  * Para el ultimo fallback: la razon social cargada a mano o desde un Excel puede venir
- * como "El Papi Tu Tienda Express S.a.s." y AFIP la lista "EL PAPI TU TIENDA EXPRESS
- * S. A. S." (espacios entre las siglas). Ambas quedan "elpapitutiendaexpresssas".
+ * como "El Roble Mercado Ejemplo S.a.s." y AFIP la lista "EL ROBLE MERCADO EJEMPLO
+ * S. A. S." (espacios entre las siglas). Ambas quedan "elroblemercadoejemplosas".
  */
 function normalizarAlfanumerico(s) {
     return normalizarFuerte(s).replace(/[^a-z0-9]/g, '');

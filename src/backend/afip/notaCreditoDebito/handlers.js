@@ -129,8 +129,8 @@ function setupNotaCreditoDebitoHandlers(ipcMain, app) {
             }
 
             // Modelo plano: el login lo resuelve el backend (representante si aplica).
-            // Un representado como El Papi no tiene clave propia y entra por su
-            // representante (Debora).
+            // Un representado como El Roble no tiene clave propia y entra por su
+            // representante (Marta).
             const acceso = await repo.resolverAcceso(String(contribuyente.cuit), 'afip');
             // El motor de factura usa cuit/tipoContribuyente/nombre (este último solo de
             // respaldo para la carpeta). Jurídica no tiene nombre: va la razón social.

@@ -21,7 +21,7 @@ async function leerNombreTitularAfip(page) {
             if (!el) return null;
             let txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
             // Sacar el CUIT si viene pegado, incluyendo los corchetes/paréntesis que lo
-            // envuelvan (ej. "APELLIDO NOMBRE [27-33461797-7]" -> "APELLIDO NOMBRE").
+            // envuelvan (ej. "APELLIDO NOMBRE [27-11111111-7]" -> "APELLIDO NOMBRE").
             // Si borramos solo los dígitos, quedan los corchetes vacíos "[]" en el nombre.
             txt = txt
                 .replace(/[[(]?\s*\d{2}-?\d{8}-?\d\s*[\])]?/g, '') // CUIT con o sin corchetes/paréntesis

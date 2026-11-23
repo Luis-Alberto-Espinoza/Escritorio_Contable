@@ -11,7 +11,7 @@ const TIMEOUT = 30000;
 // Sin "Representando a", cuánto esperar por si la cabecera todavía no terminó de armarse.
 const ESPERA_RELACIONES = 5000;
 
-// CUIT que muestra la cabecera en "Representando a: NOMBRE [CUIT 30-71898569-9]".
+// CUIT que muestra la cabecera en "Representando a: NOMBRE [CUIT 30-00000000-7]".
 async function cuitRepresentado(portal) {
     return portal.evaluate(() => {
         const span = Array.from(document.querySelectorAll('#usernav span'))
@@ -60,7 +60,7 @@ async function elegirRepresentado(portal, cuit) {
                 `Portal IVA no ofrece personas para representar (se buscaba el CUIT ${objetivo}).`);
         });
 
-    // Tarjetas: <a title="Representar a..."><h3>NOMBRE<small>[CUIT 30-71898569-9]</small></h3></a>
+    // Tarjetas: <a title="Representar a..."><h3>NOMBRE<small>[CUIT 30-00000000-7]</small></h3></a>
     const tarjetas = await portal.$$('a[title="Representar a..."]');
     let elegida = null;
     for (const t of tarjetas) {

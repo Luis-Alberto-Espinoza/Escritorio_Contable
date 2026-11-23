@@ -1,7 +1,7 @@
 // plantillasExcel/service/anomalias.js
 // Detección de posibles errores de carga humana en ventas diarias. Lógica pura.
 //
-// Criterio acordado (calibrado con los Excel de Landes de agosto, donde había dos
+// Criterio acordado (calibrado con los Excel de agosto de un cliente, donde había dos
 // errores confirmados: 115.000 por 11.500 y 229.100 por 22.910):
 //  - Ticket sospechoso: más de 10 veces la mediana de los tickets del MES (no del
 //    día: la del día es inestable y marcaba ventas reales). Es lo que atrapa un

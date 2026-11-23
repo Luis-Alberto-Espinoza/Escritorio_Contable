@@ -126,7 +126,7 @@ async function flujoPlanDePago(credencialesATM, nombreUsuario, downloadsPath, en
                     temporal.estado = estado;
                     avisos.forEach(aviso => avisosImpuesto.push(`plan ${plan}: ${resumirAvisoAtm(aviso)}`));
                     // Esperar el PDF terminado en SU carpeta antes de tocar otra cosa: cambiar de
-                    // impuesto con la descarga en curso la perdía (Debora, 2026-10-23).
+                    // impuesto con la descarga en curso la perdía (visto el 2026-10-23).
                     const llego = await esperarPdfEnCarpeta(tempDir);
                     if (!llego) {
                         const pantalla = await diagnosticarPantalla(oficinaVirtualPage).catch(e => ({ error: e.message }));

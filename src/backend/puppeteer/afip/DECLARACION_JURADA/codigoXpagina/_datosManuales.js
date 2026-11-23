@@ -7,7 +7,7 @@
 // pasa por el payload. El paso_11 NO sabe de dónde sale: recibe este objeto y listo.
 // Por eso lo dejamos con la forma final (lo que mandaría la vista), no desparramado.
 //
-// Caso de prueba: Debora / Abril 202604 (ver declaracionJurada_handoff.md §3):
+// Caso de prueba: Abril 202604 (ver declaracionJurada_handoff.md §3):
 //   base 21.696.298,30 × alícuota 2,50% = impuesto 542.407,46.
 
 module.exports = {
@@ -32,11 +32,11 @@ module.exports = {
 
     // Plan B — RETENCIONES: las manda el FRONTEND (el usuario elige los .txt). Este default
     // queda VACÍO a propósito: si el frontend no manda nada, NO se sube nada (antes caían acá
-    // las rutas de Debora y se colaban a cualquier cliente → peligro).
+    // las rutas de un cliente y se colaban a cualquier otro → peligro).
     // Para probar la subida a mano, descomentá una ruta real (NO dejar hardcodeado en uso).
     retenciones: {
-        // 'Retenciones Sufridas': '/ruta/al/27334617977_Retenciones_SIRTAC_IB_2026-05.txt',
-        // 'Percepciones': '/ruta/al/27334617977_Percepciones_SIRCAR_IB_2026-05.txt',
+        // 'Retenciones Sufridas': '/ruta/al/27111111117_Retenciones_SIRTAC_IB_2026-05.txt',
+        // 'Percepciones': '/ruta/al/27111111117_Percepciones_SIRCAR_IB_2026-05.txt',
         // 'Percepciones Aduaneras': '',
         // 'Pagos a Cuenta': '',
         // 'Recaudaciones SIRCREB/SIRCUPA': '',

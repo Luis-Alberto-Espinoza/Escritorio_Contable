@@ -23,7 +23,7 @@ const ICONO_ESTADO = { exito: '✅', error: '❌', parcial: '⚠️', sinDeuda: 
 
 // Marca de cierre en el log del día (logs/AAAA-MM-DD.log): una línea por acción,
 // siempre con el mismo formato para que los scripts de logs puedan cortar el día en bloques.
-//   ■ retenciones · descargar · Screw Fix S.a. (30707262431) · ✅ Retenciones descargadas
+//   ■ retenciones · descargar · Empresa Ejemplo S.a. (30000000007) · ✅ Retenciones descargadas
 function lineaDeCierre(e) {
     const partes = [e.dominio, e.accion];
     if (e.cliente) {

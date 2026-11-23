@@ -5,8 +5,8 @@
 //     → resuelve el acceso (propio o por representante) y abre el navegador logueado.
 //
 // Usa el modelo plano: resolverAcceso(cuit, 'afip') devuelve con qué CUIT/clave
-// entrar. Para un representado (ej. El Papi) entra con la clave del representante
-// (Debora) y avisa que hay que elegir empresa en AFIP. Las claves nunca salen del
+// entrar. Para un representado (ej. El Roble) entra con la clave del representante
+// (Marta) y avisa que hay que elegir empresa en AFIP. Las claves nunca salen del
 // main process.
 
 const sesionAfipManager = require('./sesionAfipManager.js');

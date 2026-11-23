@@ -1,8 +1,8 @@
 // Paso 3 — Elegir el contribuyente en el desplegable "Contribuyente" (@vueform/multiselect).
 //
 // Las opciones están SIEMPRE en el DOM, aunque la lista esté cerrada (.is-hidden):
-//   <li class="multiselect-option" id="…-multiselect-option-30717301257"
-//       aria-label="30717301257 - BIO TRANSPORTE S. A. S." aria-selected="false">
+//   <li class="multiselect-option" id="…-multiselect-option-30222222229"
+//       aria-label="30222222229 - EL ROBLE S. A. S." aria-selected="false">
 // Se elige por el CUIT del final del id (exacto, no depende de la razón social).
 // La lista = el login + sus representados: si el CUIT no está, este login no lo representa.
 

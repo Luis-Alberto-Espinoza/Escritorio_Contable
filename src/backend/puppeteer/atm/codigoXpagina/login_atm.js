@@ -66,7 +66,7 @@ async function leerRegistrador(page) {
  * decir por qué. Dormir más es frágil (en una máquina lenta vuelve); leer el value de vuelta
  * es determinista.
  *
- * OJO con la comparación: esa misma máscara reformatea 30618222302 → "30-61822230-2". Por eso
+ * OJO con la comparación: esa misma máscara reformatea 30123456789 → "30-12345678-9". Por eso
  * `normalizar` permite comparar ignorando el formato (para el CUIT, solo los dígitos).
  *
  * OJO con el maxlength: #password de ATM tiene maxlength="13". Tipeando (o pegando a mano) el
@@ -109,7 +109,7 @@ async function escribirVerificado(page, selector, valor, etiqueta, opciones = {}
         // Barrera de timers. maskedinput reacciona al 'input' de arriba con un setTimeout(0) y
         // al foco con un setTimeout(10); los dos terminan en caret(0). Si alguno corre DESPUÉS
         // de la primera tecla, el cursor vuelve al inicio y cada dígito empuja al primero al
-        // final (30618222302 → "06-18222302-3"). Con la pestaña de fondo Chrome demora esos
+        // final (30123456789 → "01-23456789-3"). Con la pestaña de fondo Chrome demora esos
         // timers hasta ~1s, así que una pausa fija no alcanza. En cambio, el estándar HTML
         // garantiza que un setTimeout creado después y con timeout >= corre después de ellos:
         // cuando el nuestro resuelve, los de la máscara ya corrieron.
@@ -199,7 +199,7 @@ function clasificarDialogoLogin(mensaje) {
     return { success: false, error: esClaveMala ? 'INVALID_CREDENTIALS' : 'ATM_AVISO', message: texto };
 }
 
-/** Deja solo los dígitos: sirve para comparar contra un campo con máscara (30-61822230-2). */
+/** Deja solo los dígitos: sirve para comparar contra un campo con máscara (30-12345678-9). */
 const soloDigitos = (v) => String(v).replace(/\D/g, '');
 
 /**
@@ -363,7 +363,7 @@ async function loginATMSinAviso(page, credencialesATM) {
 
         // El campo está pintado pero la página puede seguir inicializándose y comerse las
         // primeras teclas; por eso escribimos verificando el resultado (ver escribirVerificado).
-        // El campo aplica máscara (30-61822230-2), así que comparamos solo los dígitos.
+        // El campo aplica máscara (30-12345678-9), así que comparamos solo los dígitos.
         const cuitOk = await escribirVerificado(page, '#cuit', cuit, 'CUIT', { normalizar: soloDigitos, registrar: true });
         if (!cuitOk) {
             return {

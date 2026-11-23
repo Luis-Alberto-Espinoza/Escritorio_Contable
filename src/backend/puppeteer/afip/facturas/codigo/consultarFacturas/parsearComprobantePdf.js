@@ -12,8 +12,8 @@
  *   - comprobanteNumero   (ej. "00000040")
  *   - periodoDesde        (ej. "01/03/2026")
  *   - periodoHasta        (ej. "31/03/2026")
- *   - cuitReceptor        (CUIT del cliente, ej. "20327514718")
- *   - razonSocialReceptor (ej. "MAURINO JUAN JOSE")
+ *   - cuitReceptor        (CUIT del cliente, ej. "20111111112")
+ *   - razonSocialReceptor (ej. "PEREZ JUAN")
  *   - importeTotal        (número, ej. 600000)
  *   - fechaEmision        (ej. "30/04/2026") — útil aunque no fue pedido
  */

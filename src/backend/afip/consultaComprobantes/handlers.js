@@ -51,7 +51,7 @@ function setupConsultaComprobantesHandlers(ipcMain, app) {
                 tipoComprobante: tipoComprobante || null
             };
 
-            // Carpeta por el OBJETIVO (El Papi), no por el login (Debora). Acá se
+            // Carpeta por el OBJETIVO (El Roble), no por el login (Marta). Acá se
             // mata el bug histórico de carpeta login-first.
             const usuarioParaArchivo = {
                 cuit: acceso.objetivoCuit,

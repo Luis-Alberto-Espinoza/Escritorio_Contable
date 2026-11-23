@@ -1,5 +1,5 @@
 // plantillasExcel/plantillas/totalesDiarios.js
-// Plantilla 2: "Totales diarios" (primer caso: cliente Landes).
+// Plantilla 2: "Totales diarios".
 //
 // Entrada: el Excel mensual de ventas que carga el cliente a mano, en uno de dos formatos:
 //   Columnas por día: fila de títulos "Sábado 1/8/2026" | "Lunes 3/8/2026" | ... y

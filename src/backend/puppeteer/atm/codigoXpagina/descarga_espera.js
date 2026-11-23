@@ -1,7 +1,7 @@
 /**
  * ESPERA DE DESCARGAS DE ATM, por senal y no por reloj.
  *
- * Medido contra ATM el 2026-09-16, CUIT 30718609700, periodo 2026-08, en tres
+ * Medido contra ATM el 2026-09-16, un cliente real, periodo 2026-08, en tres
  * corridas completas:
  *
  *   registros | el servidor tarda en empezar a mandar | archivo

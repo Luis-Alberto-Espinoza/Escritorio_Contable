@@ -1,6 +1,5 @@
 // contribuyenteStore.js
-// Ata el contribuyenteRepo al archivo real `contribuyentes.json` (en userData),
-// generado por tools/migrar_contribuyentes.js (Tarea 6).
+// Ata el contribuyenteRepo al archivo real `contribuyentes.json` (en userData).
 //
 // Es el binding del repo a JSON. El día de SQLite, se cambia SOLO este archivo:
 // los handlers y el front siguen hablando con el mismo repo.

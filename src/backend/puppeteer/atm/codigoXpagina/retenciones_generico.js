@@ -508,7 +508,7 @@ async function descargarRetencionGenerico(config) {
  * label todavia estaba vacio, devolvia cantidad 0. Un cliente con percepciones
  * que tardaban 5,2s se reportaba como "sin registros" y no se descargaba nada,
  * en silencio y con success:true. Medido en vivo el 2026-09-15 muestreando el
- * DOM cada 250ms (CUIT 30711438781, periodo 2026-08):
+ * DOM cada 250ms (un cliente real, periodo 2026-08):
  *
  *   sin registros -> el modal aparece a ~265ms
  *   11 registros  -> el label se llena a 3593ms  (zafaba por 400ms)

@@ -10,7 +10,7 @@
 // (bandera DatoAModificarPorExcel). Mañana vienen del frontend.
 //
 // Filas de alícuotas Mendoza: 1,75 Malargüe · 3,50 Normal · 1,25 Malargüe reducida ·
-// 2,50 Reducida. (Caso prueba Debora: base 21.696.298,30 × 2,50% = 542.407,46.)
+// 2,50 Reducida. (Caso prueba: base 21.696.298,30 × 2,50% = 542.407,46.)
 
 // Atributos temporales para "marcar" los inputs y agarrarlos desde Puppeteer.
 const ATTR_BASE = 'data-ddjj-base-target';

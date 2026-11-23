@@ -1,7 +1,7 @@
 // plantillasExcel/service/fechas.js
 // Fechas cargadas a mano, sin saber de antemano el orden día/mes. Lógica pura.
 //
-// Lo que pasa en la realidad (visto en los Excel de Landes): el Excel de quien
+// Lo que pasa en la realidad (visto en los Excel de un cliente): el Excel de quien
 // carga está en mes/día. Si escribe "1/8/26" queriendo 1 de agosto, Excel guarda
 // una fecha REAL pero invertida (8 de enero); si escribe "13/8/26" no la puede
 // convertir (no hay mes 13) y queda como TEXTO. En otro archivo escribe "9/1/26"

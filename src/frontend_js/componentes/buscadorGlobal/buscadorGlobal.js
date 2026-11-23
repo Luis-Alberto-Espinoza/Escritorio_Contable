@@ -161,7 +161,7 @@
     // ===== Pintado =====
 
     // Resalta en el texto lo que se escribió. Normaliza letra por letra guardando de qué
-    // posición original sale cada una: así "Landes S. A. S." resalta bien aunque se saquen puntos.
+    // posición original sale cada una: así "Empresa S. A. S." resalta bien aunque se saquen puntos.
     function resaltar(texto, q) {
         if (!q) return escaparHtml(texto);
         let norm = '';

@@ -75,7 +75,7 @@ function extraerEncabezado(items) {
         return idx >= 0 ? it.str.slice(idx + 1).trim() : '';
     };
 
-    // CUIT viene sin guiones (ej. "30718609700"); se formatea a XX-XXXXXXXX-X
+    // CUIT viene sin guiones (ej. "30222222229"); se formatea a XX-XXXXXXXX-X
     // para que quede como texto legible (y no lo convierta a número el Excel).
     const cuitRaw = valorDe('CUIT Nº').replace(/\D/g, '');
     const cuitFmt = /^\d{11}$/.test(cuitRaw)

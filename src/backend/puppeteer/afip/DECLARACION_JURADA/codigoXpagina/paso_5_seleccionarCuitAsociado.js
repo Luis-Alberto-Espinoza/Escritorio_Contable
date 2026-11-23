@@ -7,7 +7,7 @@
 // suele ser null), pero sí la razón social. Por eso matcheamos, en este orden:
 //   1. CUIT del contribuyente (exacto; no depende de cómo esté escrito el nombre), y si no,
 //   2. razón social comparada SIN mayúsculas, acentos, puntos ni espacios
-//      ("El Papi sas" = "EL PAPI S.A.S.").
+//      ("El Roble sas" = "EL ROBLE S.A.S.").
 
 /**
  * @param {import('puppeteer').Page} page
@@ -43,7 +43,7 @@ async function ejecutar(page, empresaObjetivo, cuitObjetivo) {
     }
 
     const resultado = await page.evaluate((obj, objDigits) => {
-        // Solo letras y números: "EL PAPI S.A.S." → "elpapisas" (puntos/espacios/acentos fuera).
+        // Solo letras y números: "EL ROBLE S.A.S." → "elroblesas" (puntos/espacios/acentos fuera).
         const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
         // La opción es "CUIT - RAZON SOCIAL": comparar el nombre sin el CUIT del frente.
         const nombreDe = (t) => norm(String(t || '').replace(/^[\d\s-]+/, ''));

@@ -59,7 +59,7 @@ window.inicializarConsultaComprobantes = () => {
             return;
         }
         const selectorCC = new SelectorUsuarios('cc-selector-cliente', {
-            fuente: 'contribuyentes',     // modelo plano: El Papi aparece como fila propia
+            fuente: 'contribuyentes',     // modelo plano: El Roble aparece como fila propia
             servicio: 'facturacion',      // operable = acceso AFIP validado + tiene PDV
             // Un cliente por vez: elegibles los de clave sin validar (usarlo la valida)
             // (filtro de habilitados + botón "Clave"; ver actualizarClave.js)

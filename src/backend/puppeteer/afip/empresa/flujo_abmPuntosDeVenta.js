@@ -171,8 +171,8 @@ async function clickAbmPuntosDeVentaEmision(page) {
  *
  * Estructura esperada:
  *   <table id="encabezado_usuario">
- *     <tr><th>Usuario:</th>          <td>20266865458 - MAFFEI JUAN MANUEL</td></tr>
- *     <tr><th>Representando a:</th>  <td>30718692853 - OHR S. A. S.</td></tr>
+ *     <tr><th>Usuario:</th>          <td>20111111112 - PEREZ JUAN</td></tr>
+ *     <tr><th>Representando a:</th>  <td>30222222229 - EL ROBLE S. A. S.</td></tr>
  *     <tr><th>Dependencia:</th>      <td>AGENCIA ...</td></tr>
  *   </table>
  *
