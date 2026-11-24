@@ -1,4 +1,4 @@
-// comun/handlers.js — IPC de la carpeta de datos (Fase 2).
+// comun/handlers.js — IPC de la carpeta de datos (Fase 2) y del manual de uso.
 //
 // Deja al frontend: ver dónde viven los .json, abrir esa carpeta, elegir otra
 // (o volver al valor por defecto) y reiniciar para aplicar el cambio.
@@ -11,6 +11,9 @@
 const fs = require('fs');
 const { shell } = require('electron');
 const { getInfoDatos, getCarpetaDatos, getCarpetaLogs, setCarpetaDatos } = require('./rutasDatos.js');
+
+// Manual publicado en GitHub Pages. Fija acá: la pantalla no puede pedir otra página.
+const URL_MANUAL = 'https://luis-alberto-espinoza.github.io/manual-escritorio-contable/';
 
 function setupDatosHandlers(ipcMain, app, dialog) {
     ipcMain.handle('datos:getInfo', async () => getInfoDatos());
@@ -47,6 +50,16 @@ function setupDatosHandlers(ipcMain, app, dialog) {
     ipcMain.handle('datos:reiniciar', async () => {
         app.relaunch();
         app.exit(0);
+    });
+
+    // Se abre en el navegador predeterminado del usuario.
+    ipcMain.handle('manual:abrir', async () => {
+        try {
+            await shell.openExternal(URL_MANUAL);
+            return { ok: true };
+        } catch (e) {
+            return { ok: false, error: e.message };
+        }
     });
 }
 

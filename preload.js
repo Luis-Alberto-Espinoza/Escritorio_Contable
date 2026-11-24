@@ -189,6 +189,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
         onAnalizarLoteProgreso: (callback) => ipcRenderer.on('empresa:analizarLote:progreso', (_event, data) => callback(data))
     },
 
+    // Manual de uso: se abre en el navegador (la dirección la fija el backend).
+    abrirManual: () => ipcRenderer.invoke('manual:abrir'),
+
     // Carpeta de datos: ver/cambiar dónde viven los .json (Fase 2).
     datos: {
         getInfo:      ()     => ipcRenderer.invoke('datos:getInfo'),

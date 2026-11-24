@@ -6,6 +6,7 @@
  * Expone en window:
  *   - initNavbar()                 → inyecta la barra y cablea los botones.
  *   - actualizarNavbarUsuario(txt) → refresca el indicador de usuario activo.
+ *   - abrirManual()                → abre el manual de uso en el navegador.
  *
  * Depende de:
  *   - window.CATALOGO_SERVICIOS / window.ejecutarServicio (catalogoServicios.js):
@@ -16,6 +17,12 @@
  * sabe qué hacer. Si algo no está disponible todavía, avisa por consola y no rompe.
  */
 (function () {
+    // Libro abierto en SVG: toma el color del botón y se ve igual en Windows y Linux (el emoji no).
+    const ICONO_MANUAL = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 6C10 4.5 6.5 4 3 4v15c3.5 0 7 .5 9 2 2-1.5 5.5-2 9-2V4c-3.5 0-7 .5-9 2zM12 6v15"/>
+        </svg>`;
+
     const catalogo = () => window.CATALOGO_SERVICIOS || [];
 
     // Botones de un grupo del catálogo (los que van en la navbar).
@@ -55,8 +62,9 @@
             </div>
             <div class="nav-right">
                 <span class="nav-usuario" id="navUsuario"></span>
+                <button class="nav-btn nav-manual" data-servicio="manual" title="Manual de uso" aria-label="Manual de uso">${ICONO_MANUAL}</button>
                 <button class="nav-btn" id="navConfigDatos" title="Carpeta de datos">📁</button>
-                <button class="nav-btn nav-recargar" id="navRecargar" title="Recargar vista (Ctrl+Shift+R)">⟳ Recargar</button>
+                <button class="nav-btn nav-recargar" id="navRecargar" title="Recargar vista (Ctrl+Shift+R)" aria-label="Recargar vista">⟳<span class="nav-texto"> Recargar</span></button>
             </div>
         `;
         document.body.insertBefore(nav, document.body.firstChild);
@@ -102,6 +110,11 @@
                 console.warn('[navbar] window.abrirConfigDatos no está disponible todavía');
             }
         });
+    };
+
+    window.abrirManual = async function () {
+        const res = await window.electronAPI.abrirManual();
+        if (!res.ok) alert('No se pudo abrir el manual: ' + (res.error || 'error'));
     };
 
     window.actualizarNavbarUsuario = function (texto) {

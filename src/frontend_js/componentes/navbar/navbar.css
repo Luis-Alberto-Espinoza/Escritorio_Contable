@@ -60,6 +60,14 @@ body {
     background: rgba(255, 255, 255, 0.25);
 }
 
+/* Ícono del manual: los márgenes negativos evitan que agrande el botón */
+.app-navbar .nav-manual svg {
+    width: 18px;
+    height: 18px;
+    margin: -2px 0;
+    vertical-align: middle;
+}
+
 /* Dropdown de servicios AFIP */
 .app-navbar .nav-dropdown {
     position: relative;
@@ -135,4 +143,37 @@ body {
 
 .app-navbar .nav-recargar:hover {
     background: #fff;
+}
+
+/* Ventana chica o con zoom: la barra se achica para que Recargar no quede cortado.
+   La ventana arranca en 883px, donde con el texto "Recargar" ya no sobra lugar
+   (menos todavía si la vista tiene barra de scroll). */
+@media (max-width: 960px) {
+    .app-navbar .nav-recargar .nav-texto {
+        display: none;          /* queda solo ⟳ (el title y el aria-label lo nombran) */
+    }
+}
+
+/* Zoom de ~110% o más en la ventana de arranque */
+@media (max-width: 840px) {
+    .app-navbar {
+        gap: 10px;
+        padding: 0 10px;
+    }
+
+    .app-navbar .nav-logo {
+        display: none;
+    }
+
+    .app-navbar .nav-links {
+        gap: 4px;
+    }
+
+    .app-navbar .nav-right {
+        gap: 6px;
+    }
+
+    .app-navbar .nav-btn {
+        padding: 8px 10px;
+    }
 }
