@@ -241,3 +241,33 @@ body.bg-sin-scroll {
     margin-bottom: 16px;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
+
+/* Firma del autor: abajo de la pantalla, solo en la portada (se oculta con #portadaDiv).
+   Clic = copia el mail. Discreta: tiene que leerse como firma, no como un botón más. */
+.portada-firma {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 4px 8px;
+    background: none;
+    border: none;
+    font-family: var(--fuente);
+    font-size: 12px;
+    color: var(--bg-texto-2);
+    opacity: 0.7;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.portada-firma:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+/* Con resultados a la vista la lista llega hasta abajo: la firma se corre para no taparla. */
+.portada:has(.bg-resultados:not(:empty)) .portada-firma {
+    opacity: 0;
+    pointer-events: none;
+}

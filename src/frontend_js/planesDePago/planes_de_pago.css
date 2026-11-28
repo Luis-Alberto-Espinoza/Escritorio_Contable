@@ -578,6 +578,12 @@
     opacity: 0.45;
 }
 
+.planes-rango-nota {
+    font-size: 0.85em;
+    opacity: 0.7;
+    font-style: italic;
+}
+
 /* ========================================
    SELECCIÓN DE PLANES (1ª vuelta)
    ======================================== */

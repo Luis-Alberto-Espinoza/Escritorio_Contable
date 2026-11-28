@@ -24,6 +24,10 @@
     const MIN_LETRAS_CLIENTES = 2;   // con 1 letra coincide media cartera
     const MAX_CLIENTES = 8;          // el resto: "seguí escribiendo"
 
+    // Firma de la portada: el mail se cambia acá y en ningún otro lado.
+    const AUTOR = 'Luis Alberto Espinoza';
+    const AUTOR_MAIL = 'espinoza.luis.alberto1981@gmail.com';
+
     // Minúsculas, sin tildes ni puntos ("F.5111" → "f5111"), guiones como espacios.
     function normalizar(texto) {
         return String(texto || '')
@@ -399,8 +403,11 @@
             <div class="portada">
                 <p class="portada-pregunta">¿Qué querés hacer?</p>
                 <div class="portada-buscador"></div>
+                <button type="button" class="portada-firma" tabindex="-1"
+                    title="${AUTOR_MAIL} · clic para copiar">${AUTOR}</button>
             </div>
         `;
+        montarFirma(portada.querySelector('.portada-firma'));
         buscadorPortada = montarBuscador(portada.querySelector('.portada-buscador'), {
             alElegir: (opcion) => {
                 buscadorPortada.limpiar();
@@ -410,6 +417,23 @@
         });
         buscadorPortada.input.focus();
         cargarClientes().then(() => buscadorPortada.repintar());
+    }
+
+    // Clic en el nombre: copia el mail y lo confirma un par de segundos.
+    function montarFirma(boton) {
+        let reloj = null;
+        boton.addEventListener('mousedown', (e) => e.preventDefault());   // el foco sigue en el buscador
+        boton.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(AUTOR_MAIL);
+                boton.textContent = '✓ Mail copiado';
+            } catch (err) {
+                console.error('[buscadorGlobal] no se pudo copiar el mail:', err);
+                boton.textContent = AUTOR_MAIL;   // al menos que se vea para copiarlo a mano
+            }
+            clearTimeout(reloj);
+            reloj = setTimeout(() => { boton.textContent = AUTOR; }, 2000);
+        });
     }
 
     function portadaVisible() {

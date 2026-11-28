@@ -1,6 +1,6 @@
 {
   "name": "escritorio-contable",
-  "version": "4.0.7",
+  "version": "4.0.8",
   "main": "src/backend/home/main.js",
   "scripts": {
     "start": "electron .",
@@ -45,7 +45,8 @@
     ],
     "win": {
       "target": [
-        "portable"
+        "portable",
+        "zip"
       ]
     },
     "linux": {

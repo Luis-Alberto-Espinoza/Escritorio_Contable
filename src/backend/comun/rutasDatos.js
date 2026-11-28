@@ -6,14 +6,16 @@
 //
 // Orden de resolución (ver docs/rutaArchivos/prompt_centralizar_rutas.md):
 //   1. Override del usuario: <userData>/config_datos.json → { carpetaDatos }.
-//   2. Default: <padre>/gestor_afip_atm_datos, donde <padre> es
-//      PORTABLE_EXECUTABLE_DIR (al lado del .exe en el pen) o, si no es portable, userData.
+//   2. Default: <padre>/gestor_afip_atm_datos, donde <padre> es la carpeta del .exe
+//      (portable o zip descomprimido, ver carpetaAlLadoDelExe) o, si no hay, userData.
 //      La 1ª vez migra la ubicación vieja (`datos/` o .json sueltos en userData).
 //
 // TRAMPA del portable: en un build `target: portable` el .exe se autoextrae a un TEMP,
 // así que __dirname / process.execPath / app.getPath('exe') apuntan al TEMP, NO al pen.
-// El único camino confiable al lado del ejecutable es process.env.PORTABLE_EXECUTABLE_DIR
-// (electron-builder la inyecta solo en el portable; en dev es undefined → cae al fallback).
+// Ahí el único camino confiable es process.env.PORTABLE_EXECUTABLE_DIR.
+// En el build `zip` (carpeta ya descomprimida, sin pasar por TEMP: hay PCs donde el
+// antivirus o una política bloquean ese autoextraído) no existe esa variable, pero
+// process.execPath SÍ es el .exe real → su carpeta es "al lado del programa".
 
 const { app } = require('electron');
 const path = require('path');
@@ -73,7 +75,27 @@ function esEscribible(carpeta) {
  * resto usa userData. La carpeta de datos adentro es la misma en todos los casos.
  */
 function carpetaPadre() {
-    return process.env.PORTABLE_EXECUTABLE_DIR || app.getPath('userData');
+    return carpetaAlLadoDelExe() || app.getPath('userData');
+}
+
+/**
+ * Carpeta del ejecutable real, o null si no corresponde:
+ *   - portable → PORTABLE_EXECUTABLE_DIR (execPath apunta al TEMP).
+ *   - zip/carpeta descomprimida en Windows → dirname(execPath), si se puede escribir
+ *     (en Program Files no se puede → userData).
+ *   - dev (`electron .`) o Linux (deb/AppImage, carpetas de solo lectura) → null.
+ * Compatibilidad: si al lado del .exe todavía no hay datos pero en userData sí
+ * (quien ya usaba la versión descomprimida), se sigue usando userData para no
+ * "perder" los clientes.
+ */
+function carpetaAlLadoDelExe() {
+    if (process.env.PORTABLE_EXECUTABLE_DIR) return process.env.PORTABLE_EXECUTABLE_DIR;
+    if (!app.isPackaged || process.platform !== 'win32') return null;
+
+    const dirExe = path.dirname(process.execPath);
+    if (fs.existsSync(path.join(dirExe, NOMBRE_CARPETA))) return dirExe;
+    if (fs.existsSync(path.join(app.getPath('userData'), NOMBRE_CARPETA))) return null;
+    return esEscribible(dirExe) ? dirExe : null;
 }
 
 /**
@@ -185,7 +207,7 @@ function getInfoDatos() {
     return {
         carpeta,
         esOverride: !!override && carpeta === override,
-        esPortable: !override && !!process.env.PORTABLE_EXECUTABLE_DIR,
+        esPortable: !override && !!carpetaAlLadoDelExe(), // "al lado del programa" (portable o zip)
         existe: fs.existsSync(carpeta),
         escribible: esEscribible(carpeta),
     };
