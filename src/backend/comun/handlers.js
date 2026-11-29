@@ -1,4 +1,4 @@
-// comun/handlers.js — IPC de la carpeta de datos (Fase 2) y del manual de uso.
+// comun/handlers.js — IPC de la carpeta de datos (Fase 2), del manual de uso y de "Acerca de".
 //
 // Deja al frontend: ver dónde viven los .json, abrir esa carpeta, elegir otra
 // (o volver al valor por defecto) y reiniciar para aplicar el cambio.
@@ -14,6 +14,13 @@ const { getInfoDatos, getCarpetaDatos, getCarpetaLogs, setCarpetaDatos } = requi
 
 // Manual publicado en GitHub Pages. Fija acá: la pantalla no puede pedir otra página.
 const URL_MANUAL = 'https://luis-alberto-espinoza.github.io/manual-escritorio-contable/';
+
+// "Acerca de": links fijos acá, por clave. La pantalla pide 'github', no una dirección.
+const LINKS_ACERCA_DE = {
+    github: 'https://github.com/Luis-Alberto-Espinoza',
+    descargas: 'https://github.com/Luis-Alberto-Espinoza/electron_puppeteer-arca/releases',
+    mail: 'mailto:espinoza.luis.alberto1981@gmail.com',
+};
 
 function setupDatosHandlers(ipcMain, app, dialog) {
     ipcMain.handle('datos:getInfo', async () => getInfoDatos());
@@ -56,6 +63,29 @@ function setupDatosHandlers(ipcMain, app, dialog) {
     ipcMain.handle('manual:abrir', async () => {
         try {
             await shell.openExternal(URL_MANUAL);
+            return { ok: true };
+        } catch (e) {
+            return { ok: false, error: e.message };
+        }
+    });
+
+    // Versión desde package.json (app.getVersion), nunca escrita a mano.
+    ipcMain.handle('acercaDe:info', async () => ({
+        nombre: 'Escritorio Contable',
+        version: app.getVersion(),
+        autor: 'Luis Alberto Espinoza',
+        mail: LINKS_ACERCA_DE.mail.replace('mailto:', ''),
+        github: LINKS_ACERCA_DE.github,
+        descargas: LINKS_ACERCA_DE.descargas,
+        licencia: 'GPL-3.0-or-later',
+        anio: 2026,
+    }));
+
+    ipcMain.handle('acercaDe:abrirLink', async (_e, clave) => {
+        const url = LINKS_ACERCA_DE[clave];
+        if (!url) return { ok: false, error: 'link_desconocido' };
+        try {
+            await shell.openExternal(url);
             return { ok: true };
         } catch (e) {
             return { ok: false, error: e.message };

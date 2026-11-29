@@ -1,0 +1,53 @@
+/* ACERCA DE — estilos del modal de autoría.
+   Fondo, borde, título y .btn-tono los pone .modal-global (estilos/base.css §6).
+   Acá solo lo propio, sobre fondo oscuro. */
+
+#acercaDeModal .modal-dialog {
+    max-width: min(620px, 90vw);
+}
+
+#acercaDeModal .ad-nombre {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 12px;
+}
+
+/* Etiqueta a la izquierda, dato a la derecha */
+#acercaDeModal .ad-datos {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+}
+#acercaDeModal .ad-datos dt {
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.6);
+}
+#acercaDeModal .ad-datos dd {
+    margin: 0;
+    color: #fff;
+    word-break: break-word;
+}
+
+/* Link que abre el navegador: botón con pinta de link */
+#acercaDeModal .ad-link {
+    display: block;
+    background: none;
+    border: none;
+    margin: 0;          /* hay un margin-top global en los botones */
+    padding: 0;
+    font: inherit;
+    color: color-mix(in srgb, var(--c-primario-1), white 45%);
+    text-decoration: underline;
+    text-align: left;
+    cursor: pointer;
+}
+#acercaDeModal .ad-link:hover { color: #fff; }
+
+#acercaDeModal .ad-copyright,
+#acercaDeModal .ad-aviso {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 4px;
+}

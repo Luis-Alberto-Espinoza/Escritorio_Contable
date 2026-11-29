@@ -18,7 +18,7 @@
  *   - ejecutarServicio(itemOId)   → hace la acción del ítem
  *
  * Depende de (definidas en controlador.js y componentes): navegarVista,
- * navegarAtmSub, abrirLanzadorSesion, abrirConfigDatos, abrirManual. Si alguna falta, avisa y no rompe.
+ * navegarAtmSub, abrirLanzadorSesion, abrirConfigDatos, abrirManual, abrirAcercaDe. Si alguna falta, avisa y no rompe.
  */
 (function () {
     const CATALOGO_SERVICIOS = [
@@ -55,6 +55,7 @@
         { id: 'historial', label: 'Historial', grupo: 'General', accion: { vista: 'historial' }, claves: ['log', 'bitacora', 'acciones'] },
         { id: 'carpetaDatos', label: 'Carpeta de datos', grupo: 'General', accion: { fn: 'abrirConfigDatos' }, claves: ['configuracion', 'datos'], navbar: false },
         { id: 'manual', label: 'Manual de uso', grupo: 'General', accion: { fn: 'abrirManual' }, claves: ['ayuda', 'instrucciones', 'tutorial', 'guia'], navbar: false },
+        { id: 'acercaDe', label: 'Acerca de', grupo: 'General', accion: { fn: 'abrirAcercaDe' }, claves: ['version', 'autor', 'licencia', 'descargas', 'contacto'], navbar: false },
     ];
 
     // Llama a una función global si existe; si no, avisa (el controlador es un módulo y carga después).

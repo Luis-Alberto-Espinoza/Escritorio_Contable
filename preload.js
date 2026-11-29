@@ -192,6 +192,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Manual de uso: se abre en el navegador (la dirección la fija el backend).
     abrirManual: () => ipcRenderer.invoke('manual:abrir'),
 
+    // "Acerca de": datos del programa y links fijos (el backend sabe la dirección de cada clave).
+    acercaDe: {
+        info:      ()      => ipcRenderer.invoke('acercaDe:info'),
+        abrirLink: (clave) => ipcRenderer.invoke('acercaDe:abrirLink', clave),
+    },
+
     // Carpeta de datos: ver/cambiar dónde viven los .json (Fase 2).
     datos: {
         getInfo:      ()     => ipcRenderer.invoke('datos:getInfo'),

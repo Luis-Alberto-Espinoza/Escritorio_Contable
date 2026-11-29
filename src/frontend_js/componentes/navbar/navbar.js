@@ -23,6 +23,12 @@
             <path d="M12 6C10 4.5 6.5 4 3 4v15c3.5 0 7 .5 9 2 2-1.5 5.5-2 9-2V4c-3.5 0-7 .5-9 2zM12 6v15"/>
         </svg>`;
 
+    // "i" dentro de un círculo, mismo criterio que el del manual.
+    const ICONO_ACERCA_DE = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>
+        </svg>`;
+
     const catalogo = () => window.CATALOGO_SERVICIOS || [];
 
     // Botones de un grupo del catálogo (los que van en la navbar).
@@ -63,6 +69,7 @@
             <div class="nav-right">
                 <span class="nav-usuario" id="navUsuario"></span>
                 <button class="nav-btn nav-manual" data-servicio="manual" title="Manual de uso" aria-label="Manual de uso">${ICONO_MANUAL}</button>
+                <button class="nav-btn nav-manual" data-servicio="acercaDe" title="Acerca de" aria-label="Acerca de">${ICONO_ACERCA_DE}</button>
                 <button class="nav-btn" id="navConfigDatos" title="Carpeta de datos">📁</button>
                 <button class="nav-btn nav-recargar" id="navRecargar" title="Recargar vista (Ctrl+Shift+R)" aria-label="Recargar vista">⟳<span class="nav-texto"> Recargar</span></button>
             </div>
