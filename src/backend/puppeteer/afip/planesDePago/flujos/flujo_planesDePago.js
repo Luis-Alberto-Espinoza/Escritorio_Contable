@@ -108,7 +108,7 @@ async function ejecutarFlujo(page, usuario, cuitConsulta, downloadsPath, { estad
                 const resultadoExtraccion = await paso_5_extraerTablaPagos.ejecutar(paginaServicio);
 
                 // Paso 6: PDF de Pagos. Primero el oficial de AFIP (Imprimir de
-                // detalle_pagos.aspx, paso_8b); si falla, el propio (paso_6).
+                // página de pagos, paso_8b); si falla, el propio (paso_6).
                 // En la tabla de AFIP hay una fila trRpt_ por cuota.
                 let resultadoPDF = { success: false };
                 if (resultadoExtraccion.success) {
@@ -161,7 +161,7 @@ async function ejecutarFlujo(page, usuario, cuitConsulta, downloadsPath, { estad
                 }
 
                 // Paso 8-9: Plan de Pago / Obligaciones → leer tabla → PDF + Excel.
-                // Cada sección arranca desde el detalle del plan (nuevos_planes.aspx).
+                // Cada sección arranca desde el detalle del plan.
                 const secciones = [];
                 const modelos = {};
                 for (const seccion of paso_8_extraerSeccion.SECCIONES) {
@@ -503,16 +503,19 @@ async function asegurarEnListaPlanes(page) {
     await page.waitForSelector('table.searchTable', { timeout: 10000 });
 }
 
+// Detalle del plan: nuevos_planes.aspx (vieja) o SeguimientoPlanEnviado/<id> (ARCA 2026-11).
+const enDetallePlan = (url) => url.includes('nuevos_planes.aspx') || url.includes('/SeguimientoPlanEnviado/');
+
 /**
- * Deja la página en el detalle del plan (nuevos_planes.aspx) con el botón de
+ * Deja la página en el detalle del plan con el botón de
  * la sección visible. Si ya estamos ahí (ej: tras el postback de otra sección
  * los botones siguen) no navega; si no, lista → Detalle del plan.
  */
 async function asegurarEnDetallePlan(page, plan, selectorBoton) {
-    if (page.url().includes('nuevos_planes.aspx') && await page.$(selectorBoton)) return;
+    if (enDetallePlan(page.url()) && await page.$(selectorBoton)) return;
 
     // Desde una sección: su botón "Volver" lleva al detalle del mismo plan.
-    const volver = await page.$('a[href="nuevos_planes.aspx"]');
+    const volver = await page.$('a[href="nuevos_planes.aspx"], a[href*="/SeguimientoPlanEnviado/"]:not([href$="#"])');
     if (volver) {
         await Promise.all([
             page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 }).catch(() => {}),
@@ -520,7 +523,7 @@ async function asegurarEnDetallePlan(page, plan, selectorBoton) {
         ]);
         const nroEnPagina = await page.$eval('#ContentPlaceHolder1_CabeceraPlanesEnviados_cab_nroPlan', el => el.textContent.trim())
             .catch(() => null);
-        if (page.url().includes('nuevos_planes.aspx') && nroEnPagina === plan.numero) return;
+        if (enDetallePlan(page.url()) && nroEnPagina === plan.numero) return;
     }
 
     await asegurarEnListaPlanes(page);

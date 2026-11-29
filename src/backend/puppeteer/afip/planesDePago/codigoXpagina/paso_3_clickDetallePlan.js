@@ -4,10 +4,16 @@
  * Navega a la página correcta de la paginación (si es necesario),
  * busca la fila del plan por su número, y hace click en su botón Detalle
  * usando JavaScript (para evitar problemas de "not clickable" con ASPX ViewState).
- * Navega a nuevos_planes.aspx.
+ * Navega al detalle del plan (ver esPaginaDetalle).
  */
 
 const { irAPagina } = require('./paso_2_obtenerPlanesVigentes.js');
+
+// URL del detalle: la vieja (nuevos_planes.aspx) y la nueva de ARCA (2026-11:
+// .../MisFacilidadesNet/SeguimientoPlanEnviado/<id>).
+function esPaginaDetalle(url) {
+    return url.includes('nuevos_planes.aspx') || url.includes('SeguimientoPlanEnviado') || url.includes('detalle');
+}
 
 async function ejecutar(page, plan) {
     console.log(`  → Paso 3: Abriendo detalle del plan #${plan.numero}...`);
@@ -56,7 +62,7 @@ async function ejecutar(page, plan) {
 
     console.log(`  → Click en botón ${clickResult.tag}#${clickResult.id}${clickResult.fallback ? ' (fallback)' : ''}`);
 
-    // 3. Esperar navegación: la página destino es nuevos_planes.aspx
+    // 3. Esperar navegación al detalle del plan
     //    Usar waitForSelector más robusto que waitForNavigation
     try {
         await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 });
@@ -64,7 +70,7 @@ async function ejecutar(page, plan) {
         // Si timeout, verificar si la página cambió de todas formas
         console.log(`  ⚠️ waitForNavigation timeout, verificando URL...`);
         const url = page.url();
-        if (!url.includes('nuevos_planes.aspx') && !url.includes('detalle')) {
+        if (!esPaginaDetalle(url)) {
             throw new Error(`Navegación falló. URL actual: ${url}`);
         }
         console.log(`  → Página cargó parcialmente: ${url}`);
@@ -72,7 +78,7 @@ async function ejecutar(page, plan) {
 
     // Verificar que estamos en la página de detalle
     const urlFinal = page.url();
-    if (urlFinal.includes('nuevos_planes.aspx') || urlFinal.includes('detalle')) {
+    if (esPaginaDetalle(urlFinal)) {
         console.log('  ✅ Página de detalle del plan cargada.');
         return { success: true };
     }
@@ -80,7 +86,7 @@ async function ejecutar(page, plan) {
     // Esperar un poco más por si la navegación es lenta
     await new Promise(resolve => setTimeout(resolve, 3000));
     const urlRetry = page.url();
-    if (urlRetry.includes('nuevos_planes.aspx') || urlRetry.includes('detalle')) {
+    if (esPaginaDetalle(urlRetry)) {
         console.log('  ✅ Página de detalle del plan cargada (con espera adicional).');
         return { success: true };
     }

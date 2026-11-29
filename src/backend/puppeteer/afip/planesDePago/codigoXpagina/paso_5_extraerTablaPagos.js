@@ -1,7 +1,7 @@
 /**
  * PASO 5: Extraer datos de la tabla de pagos
  *
- * En detalle_pagos.aspx, extrae todos los datos de la tabla #tableDetallePagos.
+ * En la página de pagos, extrae todos los datos de la tabla #tableDetallePagos.
  *
  * La tabla de AFIP combina una fila "padre" (<tr id="..._trRpt_N">) con varias
  * sub-filas (vencimientos/proyecciones) usando rowspan. Este paso devuelve:

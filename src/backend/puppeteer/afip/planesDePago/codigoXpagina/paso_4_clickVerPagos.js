@@ -1,8 +1,8 @@
 /**
  * PASO 4: Click en "Ver Pagos"
  *
- * En nuevos_planes.aspx, hace click en el botón "Ver Pagos"
- * para navegar a detalle_pagos.aspx
+ * En el detalle del plan, hace click en el botón "Ver Pagos"
+ * para navegar a la página de pagos
  */
 
 async function ejecutar(page) {

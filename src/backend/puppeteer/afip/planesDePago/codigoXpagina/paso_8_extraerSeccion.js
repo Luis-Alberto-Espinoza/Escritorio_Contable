@@ -1,7 +1,7 @@
 /**
  * PASO 8: Extraer una sección del detalle del plan
  *
- * En nuevos_planes.aspx (detalle del plan) hay, además de "Ver Pagos", tres
+ * En el detalle del plan hay, además de "Ver Pagos", tres
  * botones que hacen postback y muestran una tabla:
  *   - Plan de Pago                 → #tableDetallePlanPago (cuotas, 1° y 2° vto)
  *   - Obligaciones Impositivas     → table[id^=tableDetalleDeuda] (1 fila por obligación)
