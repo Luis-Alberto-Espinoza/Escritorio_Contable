@@ -18,7 +18,8 @@ const URL_MANUAL = 'https://luis-alberto-espinoza.github.io/manual-escritorio-co
 // "Acerca de": links fijos acá, por clave. La pantalla pide 'github', no una dirección.
 const LINKS_ACERCA_DE = {
     github: 'https://github.com/Luis-Alberto-Espinoza',
-    descargas: 'https://github.com/Luis-Alberto-Espinoza/electron_puppeteer-arca/releases',
+    // Baja directo el zip del último Release: el nombre lo fija package.json → build.zip.artifactName.
+    descargas: 'https://github.com/Luis-Alberto-Espinoza/electron_puppeteer-arca/releases/latest/download/EscritorioContable-Windows.zip',
     mail: 'mailto:espinoza.luis.alberto1981@gmail.com',
 };
 
