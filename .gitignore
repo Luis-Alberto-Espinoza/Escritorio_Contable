@@ -114,6 +114,7 @@ src/utils/
 
 # Documentación y archivos markdown
 *.md
+!/README.md
 
 # Carpetas de documentación y testing
 docs/
