@@ -47,10 +47,11 @@
       "target": [
         "portable",
         "zip"
-      ]
-    },
-    "zip": {
+      ],
       "artifactName": "EscritorioContable-Windows.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName} ${version}.${ext}"
     },
     "linux": {
       "target": [
