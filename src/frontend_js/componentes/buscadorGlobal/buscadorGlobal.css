@@ -168,8 +168,10 @@
     cursor: pointer;
 }
 
-.bg-accion[data-accion="afip"] { --accion-color: var(--c-primario-2); }
-.bg-accion[data-accion="atm"] { --accion-color: var(--c-atm-1); }
+.bg-accion[data-accion="afip"],
+.bg-accion[data-accion="carpeta-afip"] { --accion-color: var(--c-primario-2); }
+.bg-accion[data-accion="atm"],
+.bg-accion[data-accion="carpeta-atm"] { --accion-color: var(--c-atm-1); }
 
 .bg-accion.activo,
 .bg-accion:hover {

@@ -11,6 +11,7 @@
 const fs = require('fs');
 const { shell } = require('electron');
 const { getInfoDatos, getCarpetaDatos, getCarpetaLogs, setCarpetaDatos } = require('./rutasDatos.js');
+const { buscarCarpetaCliente } = require('../cliente/buscarCarpetaCliente.js');
 
 // Manual publicado en GitHub Pages. Fija acá: la pantalla no puede pedir otra página.
 const URL_MANUAL = 'https://luis-alberto-espinoza.github.io/manual-escritorio-contable/';
@@ -58,6 +59,15 @@ function setupDatosHandlers(ipcMain, app, dialog) {
     ipcMain.handle('datos:reiniciar', async () => {
         app.relaunch();
         app.exit(0);
+    });
+
+    // Buscador: abre archivos_afip/ o archivos_atm/ del cliente. Si no existe no crea nada:
+    // la pantalla muestra "todavía no tiene archivos".
+    ipcMain.handle('carpetaCliente:abrir', async (_e, cuit, origen) => {
+        const carpeta = buscarCarpetaCliente(app.getPath('downloads'), cuit, origen);
+        if (!carpeta) return { ok: false, sinArchivos: true };
+        const error = await shell.openPath(carpeta); // '' si anduvo
+        return error ? { ok: false, error } : { ok: true, carpeta };
     });
 
     // Se abre en el navegador predeterminado del usuario.

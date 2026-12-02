@@ -3,7 +3,8 @@
  * -----------------------------------------------------------
  * Lo que escribís decide qué te ofrece:
  *   - SERVICIOS del catálogo (catalogoServicios.js), por nombre, grupo y palabras clave.
- *   - CLIENTES (por nombre o CUIT), cada uno con sus acciones: Sesión AFIP, Sesión ATM, Editar.
+ *   - CLIENTES (por nombre o CUIT), cada uno con sus acciones: Sesión AFIP, Sesión ATM, Editar,
+ *     Carpeta AFIP y Carpeta ATM (abren sus descargas; si no hay, un aviso y no se crea nada).
  *     Si no puede entrar a un servicio (sin clave, clave incorrecta) la acción va atenuada con
  *     el motivo, pero igual abre el lanzador en ese cliente para arreglar la clave ahí.
  * Va primero la sección que mejor coincide (empate: clientes).
@@ -156,9 +157,28 @@
         console.warn('[buscadorGlobal] no apareció la fila del cliente para editar:', cliente.cuit);
     }
 
+    // Abre archivos_afip/ o archivos_atm/ del cliente en el explorador. Si no hay, solo avisa.
+    async function abrirCarpetaCliente(origen, cliente) {
+        const nombre = origen === 'afip' ? 'AFIP' : 'ATM';
+        const r = await window.electronAPI.carpetaCliente.abrir(cliente.cuit, origen);
+        if (r && r.ok) return;
+        const mensaje = r && r.sinArchivos
+            ? `${cliente.nombre} todavía no tiene archivos de ${nombre}.`
+            : `No se pudo abrir la carpeta de ${nombre}: ${(r && r.error) || 'error desconocido'}`;
+        if (typeof window.showConfirmModal === 'function') {
+            return window.showConfirmModal({
+                title: `Carpeta ${nombre}`, icon: '📁', message: mensaje,
+                confirmText: 'Entendido', soloAceptar: true,
+            });
+        }
+        alert(mensaje);
+    }
+
     function ejecutar(opcion) {
         if (opcion.tipo === 'servicio') return window.ejecutarServicio(opcion.servicio);
         if (opcion.accion === 'editar') return editarCliente(opcion.cliente);
+        if (opcion.accion === 'carpeta-afip') return abrirCarpetaCliente('afip', opcion.cliente);
+        if (opcion.accion === 'carpeta-atm') return abrirCarpetaCliente('atm', opcion.cliente);
         abrirSesion(opcion.accion, opcion.cliente);
     }
 
@@ -250,6 +270,8 @@
                         ${boton('afip', '🚀 Sesión AFIP', c.afip)}
                         ${boton('atm', '🚀 Sesión ATM', c.atm)}
                         ${boton('editar', '✏️ Editar')}
+                        ${boton('carpeta-afip', '📁 Carpeta AFIP')}
+                        ${boton('carpeta-atm', '📁 Carpeta ATM')}
                     </div>
                 </li>`;
             }).join('') + (resto > 0 ? `<li class="bg-vacio">y ${resto} más… seguí escribiendo</li>` : '');

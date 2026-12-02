@@ -198,6 +198,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
         abrirLink: (clave) => ipcRenderer.invoke('acercaDe:abrirLink', clave),
     },
 
+    // Buscador: carpeta de descargas del cliente ('afip' | 'atm'). Nunca la crea.
+    carpetaCliente: {
+        abrir: (cuit, origen) => ipcRenderer.invoke('carpetaCliente:abrir', cuit, origen),
+    },
+
     // Carpeta de datos: ver/cambiar dónde viven los .json (Fase 2).
     datos: {
         getInfo:      ()     => ipcRenderer.invoke('datos:getInfo'),
