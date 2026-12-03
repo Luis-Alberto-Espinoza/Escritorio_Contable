@@ -33,6 +33,12 @@ Aplicación de escritorio (Electron + Puppeteer) que automatiza tareas puntuales
 ### Historial
 - Bitácora de todo lo que se ejecutó: servicio, cliente, fecha y resultado (éxito, error, parcial).
 
+## Manual de usuario
+
+Paso a paso para usar el programa, con Tutoriales y Tips para sacarle el máximo provecho.
+
+[Manual de Escritorio Contable](https://luis-alberto-espinoza.github.io/manual-escritorio-contable/)
+
 ## Cómo correrlo
 
 ```bash
