@@ -225,15 +225,17 @@ window.inicializarModuloLoteATM = () => {
     }
 
     // Período: calendario común en modo período. .value queda "MM/AAAA", igual que el
-    // value de las viejas listas; se puede elegir de hace 23 meses hasta el mes actual.
-    const MESES_ATRAS = 23;
+    // value de las viejas listas; se puede elegir desde 01/2022 hasta el mes actual.
+    // 01/2022 es fijo (pedido de usuarios). ATM acepta esos meses en los menús nuevos:
+    // si no hay datos informa "sin retenciones", y si pide consultar por AFIP el
+    // cartel ya se acepta solo.
     const mesDe = (fecha) => `${String(fecha.getMonth() + 1).padStart(2, '0')}/${fecha.getFullYear()}`;
     const aFecha = (periodoMMYYYY) => {
         const [mes, anio] = periodoMMYYYY.split('/').map(Number);
         return new Date(anio, mes - 1, 1);
     };
     const hoyPeriodo = new Date();
-    const primerPeriodo = new Date(hoyPeriodo.getFullYear(), hoyPeriodo.getMonth() - MESES_ATRAS, 1);
+    const primerPeriodo = new Date(2022, 0, 1); // enero 2022 (el mes arranca en 0)
     [selectPeriodo, selectPeriodoHasta].forEach(input => crearCalendario(input, {
         modo: 'periodo', formato: 'm/Y', inicial: null,
         minimo: mesDe(primerPeriodo), maximo: mesDe(hoyPeriodo),
