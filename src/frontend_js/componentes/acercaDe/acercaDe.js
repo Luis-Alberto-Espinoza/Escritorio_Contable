@@ -39,7 +39,12 @@
                   <dd>
                     <button type="button" class="ad-link" data-link="github" id="adGithub"></button>
                     <button type="button" class="ad-link" data-link="mail" id="adMail"></button>
+                    <span class="ad-estado ad-estado--chico" id="adMailCopiado" aria-live="polite"></span>
                   </dd>
+                  <dt>Proyecto</dt>
+                  <dd><button type="button" class="ad-link" data-link="proyecto" id="adProyecto"></button></dd>
+                  <dt>Manual</dt>
+                  <dd><button type="button" class="ad-link" data-link="manual">Manual de uso</button></dd>
                   <dt>Actualización</dt>
                   <dd>
                     <p class="ad-estado" id="adVersionEstado" aria-live="polite"></p>
@@ -68,6 +73,14 @@
         document.querySelectorAll('#acercaDeModal [data-link]').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const res = await window.electronAPI.acercaDe.abrirLink(btn.dataset.link);
+                if (res.copiado) {
+                    // Si el programa de correo no abre, igual queda copiada: no es un error.
+                    const aviso = document.getElementById('adMailCopiado');
+                    aviso.textContent = 'Dirección copiada al portapapeles.';
+                    clearTimeout(aviso._reloj);
+                    aviso._reloj = setTimeout(() => { aviso.textContent = ''; }, 5000);
+                    return;
+                }
                 if (!res.ok) alert('No se pudo abrir el link: ' + (res.error || 'error'));
             });
         });
@@ -183,6 +196,7 @@
         poner('adAutor', info.autor);
         poner('adGithub', 'GitHub: ' + info.github.replace('https://', ''));
         poner('adMail', 'Mail: ' + info.mail);
+        poner('adProyecto', info.proyecto.replace('https://', ''));
         poner('adLicencia', info.licencia);
         poner('adCopyright', `© ${info.anio} ${info.autor}`);
     }

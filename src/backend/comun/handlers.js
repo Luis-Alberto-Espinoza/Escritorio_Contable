@@ -9,7 +9,7 @@
 // invalidar cachés y re-instanciar singletons por todos lados.
 
 const fs = require('fs');
-const { shell } = require('electron');
+const { shell, clipboard } = require('electron');
 const { getInfoDatos, getCarpetaDatos, getCarpetaLogs, setCarpetaDatos } = require('./rutasDatos.js');
 const { buscarCarpetaCliente } = require('../cliente/buscarCarpetaCliente.js');
 const { setupActualizacionHandlers } = require('./actualizacion.js');
@@ -20,6 +20,8 @@ const URL_MANUAL = 'https://luis-alberto-espinoza.github.io/manual-escritorio-co
 // "Acerca de": links fijos acá, por clave. La pantalla pide 'github', no una dirección.
 const LINKS_ACERCA_DE = {
     github: 'https://github.com/Luis-Alberto-Espinoza',
+    proyecto: 'https://github.com/Luis-Alberto-Espinoza/Escritorio_Contable',
+    manual: URL_MANUAL, // la misma del botón del libro
     // La descarga del zip ya no pasa por el navegador: ver actualizacion.js.
     mail: 'mailto:espinoza.luis.alberto1981@gmail.com',
 };
@@ -88,18 +90,26 @@ function setupDatosHandlers(ipcMain, app, dialog) {
         autor: 'Luis Alberto Espinoza',
         mail: LINKS_ACERCA_DE.mail.replace('mailto:', ''),
         github: LINKS_ACERCA_DE.github,
+        proyecto: LINKS_ACERCA_DE.proyecto,
         licencia: 'GPL-3.0-or-later',
         anio: 2026,
     }));
 
+    // Mail: además de abrir el programa de correo, copia la dirección al portapapeles
+    // (si no hay programa de correo configurado, el usuario la pega en su correo web).
     ipcMain.handle('acercaDe:abrirLink', async (_e, clave) => {
         const url = LINKS_ACERCA_DE[clave];
         if (!url) return { ok: false, error: 'link_desconocido' };
+        let copiado = false;
+        if (clave === 'mail') {
+            clipboard.writeText(url.replace('mailto:', ''));
+            copiado = true;
+        }
         try {
             await shell.openExternal(url);
-            return { ok: true };
+            return { ok: true, copiado };
         } catch (e) {
-            return { ok: false, error: e.message };
+            return { ok: false, copiado, error: e.message };
         }
     });
 }
