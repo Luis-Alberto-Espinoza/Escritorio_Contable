@@ -4,18 +4,18 @@
 // todos preguntan acá. El día que se cambie la ubicación (o se agregue SQLite), se toca
 // SOLO este archivo.
 //
-// Orden de resolución (ver docs/rutaArchivos/prompt_centralizar_rutas.md):
-//   1. Override del usuario: <userData>/config_datos.json → { carpetaDatos }.
-//   2. Default: <padre>/gestor_afip_atm_datos, donde <padre> es la carpeta del .exe
-//      (portable o zip descomprimido, ver carpetaAlLadoDelExe) o, si no hay, userData.
-//      La 1ª vez migra la ubicación vieja (`datos/` o .json sueltos en userData).
+// Orden (son solo tres):
+//   1. La carpeta elegida a mano: <userData>/config_datos.json → { carpetaDatos }.
+//   2. Si no hay: un nivel más arriba de la carpeta del .exe (Windows, zip o portable).
+//      Así la carpeta de datos queda AL LADO de la del programa, no adentro: cada versión
+//      nueva descomprimida en el mismo lugar la encuentra. Si el .exe está en la raíz
+//      del disco (no hay nivel superior), al mismo nivel del .exe.
+//   3. Si ahí no se puede escribir, o es desarrollo (pnpm start) o Linux: userData.
 //
 // TRAMPA del portable: en un build `target: portable` el .exe se autoextrae a un TEMP,
 // así que __dirname / process.execPath / app.getPath('exe') apuntan al TEMP, NO al pen.
 // Ahí el único camino confiable es process.env.PORTABLE_EXECUTABLE_DIR.
-// En el build `zip` (carpeta ya descomprimida, sin pasar por TEMP: hay PCs donde el
-// antivirus o una política bloquean ese autoextraído) no existe esa variable, pero
-// process.execPath SÍ es el .exe real → su carpeta es "al lado del programa".
+// En el build `zip` no existe esa variable, pero process.execPath SÍ es el .exe real.
 
 const { app } = require('electron');
 const path = require('path');
@@ -25,17 +25,6 @@ const NOMBRE_CONFIG = 'config_datos.json';
 
 // Nombre propio (no "datos") para no pisarnos con otro programa.
 const NOMBRE_CARPETA = 'gestor_afip_atm_datos';
-const NOMBRE_CARPETA_VIEJA = 'datos';
-
-// Lo que se mueve desde la ubicación vieja. Nombres exactos: nunca se toca otra cosa.
-const ARCHIVOS_DE_DATOS = [
-    'contribuyentes.json',
-    'grupos.json',
-    'historial.ndjson',
-    'listas_atm.json',
-    'listas_planes_pago.json',
-    'cuits_asociados_planes.json',
-];
 
 let carpetaCache = null;
 
@@ -44,7 +33,7 @@ function rutaConfig() {
     return path.join(app.getPath('userData'), NOMBRE_CONFIG);
 }
 
-/** Lee el override del usuario, o null si no hay / está roto. */
+/** Lee la carpeta elegida a mano, o null si no hay / está roto. */
 function leerOverride() {
     try {
         const parsed = JSON.parse(fs.readFileSync(rutaConfig(), 'utf8'));
@@ -69,57 +58,35 @@ function esEscribible(carpeta) {
     }
 }
 
-/**
- * Carpeta que CONTIENE a la de datos. La única diferencia entre builds: el portable
- * (sin instalar) no tiene otro lugar que viaje con el pen que al lado del .exe; el
- * resto usa userData. La carpeta de datos adentro es la misma en todos los casos.
- */
-function carpetaPadre() {
-    return carpetaAlLadoDelExe() || app.getPath('userData');
-}
-
-/**
- * Carpeta del ejecutable real, o null si no corresponde:
- *   - portable → PORTABLE_EXECUTABLE_DIR (execPath apunta al TEMP).
- *   - zip/carpeta descomprimida en Windows → dirname(execPath), si se puede escribir
- *     (en Program Files no se puede → userData).
- *   - dev (`electron .`) o Linux (deb/AppImage, carpetas de solo lectura) → null.
- * Compatibilidad: si al lado del .exe todavía no hay datos pero en userData sí
- * (quien ya usaba la versión descomprimida), se sigue usando userData para no
- * "perder" los clientes.
- */
-function carpetaAlLadoDelExe() {
+/** Carpeta del .exe real en Windows empaquetado (zip o portable), o null (dev / Linux). */
+function carpetaDelExe() {
     if (process.env.PORTABLE_EXECUTABLE_DIR) return process.env.PORTABLE_EXECUTABLE_DIR;
     if (!app.isPackaged || process.platform !== 'win32') return null;
+    return path.dirname(process.execPath);
+}
 
-    const dirExe = path.dirname(process.execPath);
-    if (fs.existsSync(path.join(dirExe, NOMBRE_CARPETA))) return dirExe;
-    if (fs.existsSync(path.join(app.getPath('userData'), NOMBRE_CARPETA))) return null;
-    return esEscribible(dirExe) ? dirExe : null;
+/** Un nivel más arriba; en la raíz del disco no hay más arriba → la misma. */
+function nivelDeArriba(carpeta) {
+    return path.dirname(carpeta);
 }
 
 /**
- * Migra la ubicación vieja a `nueva` (solo si `nueva` todavía no existe):
- *   a) `<padre>/datos/` (portable viejo) → se renombra entera.
- *   b) .json sueltos en `<padre>` (userData viejo, mezclados con la caché de Chromium)
- *      → se MUEVEN adentro (mover, no copiar: no quedan duplicados).
- * Mismo código en Windows y Linux; cada paso simplemente no hace nada si no aplica.
+ * La decisión, sin tocar el disco (se testea con funciones de mentira).
+ * dirExe = carpeta del .exe o null; escribible(carpeta) → boolean.
  */
-function migrarUbicacionVieja(padre, nueva) {
-    const datosViejo = path.join(padre, NOMBRE_CARPETA_VIEJA);
-    if (fs.existsSync(datosViejo)) {
-        fs.renameSync(datosViejo, nueva);
-        console.log('[rutasDatos] migrado', datosViejo, '→', nueva);
-        return;
+function elegirCarpetaDatos({ override, dirExe, userData, escribible }) {
+    // 1) Elegida a mano.
+    if (override) {
+        if (escribible(override)) return override;
+        console.error('[rutasDatos] carpeta elegida no escribible, ignorada:', override);
     }
-    fs.mkdirSync(nueva, { recursive: true });
-    for (const archivo of ARCHIVOS_DE_DATOS) {
-        const origen = path.join(padre, archivo);
-        if (fs.existsSync(origen)) {
-            fs.renameSync(origen, path.join(nueva, archivo));
-            console.log('[rutasDatos] movido', origen, '→', nueva);
-        }
+    // 2) Un nivel más arriba del .exe (en la raíz, el mismo nivel).
+    if (dirExe) {
+        const destino = nivelDeArriba(dirExe);
+        if (escribible(destino)) return path.join(destino, NOMBRE_CARPETA);
     }
+    // 3) userData.
+    return path.join(userData, NOMBRE_CARPETA);
 }
 
 /**
@@ -128,29 +95,12 @@ function migrarUbicacionVieja(padre, nueva) {
  */
 function getCarpetaDatos() {
     if (carpetaCache) return carpetaCache;
-
-    let base = null;
-
-    // 1) Override del usuario, si es válido y escribible. Se respeta tal cual.
-    const override = leerOverride();
-    if (override) {
-        if (esEscribible(override)) base = override;
-        else console.error('[rutasDatos] carpeta override no escribible, ignorada:', override);
-    }
-
-    // 2) Default: <padre>/gestor_afip_atm_datos, migrando la ubicación vieja la 1ª vez.
-    if (!base) {
-        const padre = carpetaPadre();
-        base = path.join(padre, NOMBRE_CARPETA);
-        if (!fs.existsSync(base)) {
-            try {
-                migrarUbicacionVieja(padre, base);
-            } catch (e) {
-                console.error('[rutasDatos] no se pudo migrar la ubicación vieja:', e.message);
-            }
-        }
-    }
-
+    const base = elegirCarpetaDatos({
+        override: leerOverride(),
+        dirExe: carpetaDelExe(),
+        userData: app.getPath('userData'),
+        escribible: esEscribible,
+    });
     fs.mkdirSync(base, { recursive: true });
     carpetaCache = base;
     return carpetaCache;
@@ -204,10 +154,13 @@ function setCarpetaDatos(nuevaCarpeta) {
 function getInfoDatos() {
     const carpeta = getCarpetaDatos();
     const override = leerOverride();
+    const esOverride = !!override && carpeta === override;
+    const dirExe = carpetaDelExe();
     return {
         carpeta,
-        esOverride: !!override && carpeta === override,
-        esPortable: !override && !!carpetaAlLadoDelExe(), // "al lado del programa" (portable o zip)
+        esOverride,
+        // "Al lado del programa": la de la regla 2.
+        esPortable: !esOverride && !!dirExe && path.dirname(carpeta) === nivelDeArriba(dirExe),
         existe: fs.existsSync(carpeta),
         escribible: esEscribible(carpeta),
     };
@@ -220,4 +173,6 @@ module.exports = {
     escribirAtomico,
     setCarpetaDatos,
     getInfoDatos,
+    elegirCarpetaDatos,
+    NOMBRE_CARPETA,
 };
