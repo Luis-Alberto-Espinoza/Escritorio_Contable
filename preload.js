@@ -198,6 +198,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
         abrirLink: (clave) => ipcRenderer.invoke('acercaDe:abrirLink', clave),
     },
 
+    // Acerca de: versión nueva en GitHub + descarga del zip (la hace el programa, no el navegador).
+    actualizacion: {
+        revisar:      () => ipcRenderer.invoke('actualizacion:revisar'),
+        estado:       () => ipcRenderer.invoke('actualizacion:estado'),
+        descargar:    (opciones) => ipcRenderer.invoke('actualizacion:descargar', opciones),
+        abrirCarpeta: () => ipcRenderer.invoke('actualizacion:abrirCarpeta'),
+        onProgreso:   (callback) => ipcRenderer.on('actualizacion:progreso', (_event, estado) => callback(estado)),
+    },
+
     // Buscador: carpeta de descargas del cliente ('afip' | 'atm'). Nunca la crea.
     carpetaCliente: {
         abrir: (cuit, origen) => ipcRenderer.invoke('carpetaCliente:abrir', cuit, origen),

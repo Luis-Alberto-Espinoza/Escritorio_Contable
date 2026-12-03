@@ -6,8 +6,14 @@
     max-width: min(620px, 90vw);
 }
 
+/* Tamaños en px, como el resto de la app: la base de home/index.css está al 130%
+   y los modales de Bootstrap miden en rem, así que sin esto la letra queda más grande. */
+#acercaDeModal .modal-title  { font-size: 18px; }
+#acercaDeModal .modal-body   { font-size: 15px; }
+#acercaDeModal .modal-footer .btn { font-size: 13px; }
+
 #acercaDeModal .ad-nombre {
-    font-size: 1.2rem;
+    font-size: 18px;
     font-weight: 600;
     color: #fff;
     margin-bottom: 12px;
@@ -47,7 +53,42 @@
 
 #acercaDeModal .ad-copyright,
 #acercaDeModal .ad-aviso {
-    font-size: 0.85rem;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.7);
     margin-bottom: 4px;
 }
+
+/* Actualización: estado de la versión y de la descarga, botón Descargar */
+#acercaDeModal .ad-estado {
+    margin: 0 0 6px;
+    color: #fff;
+}
+#acercaDeModal .ad-estado:empty { display: none; }
+/* Texto del avance de la descarga: mismo tamaño que la nota de abajo */
+#acercaDeModal .ad-estado--chico {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+}
+/* .ui-btn (base.css) en versión chica: el original es grande para este modal */
+#acercaDeModal .ad-boton {
+    margin: 0 0 6px;    /* hay un margin-top global en los botones */
+    padding: 6px 14px;
+    font-size: 13px;
+}
+/* Pregunta "¿Querés descargarla igual?": los dos botones en la misma fila */
+#acercaDeModal .ad-confirmar .ad-boton { margin-right: 8px; }
+/* "Descargar de nuevo" (ya estás al día): discreto. El ghost de base.css es para
+   fondo claro; acá el fondo es oscuro. */
+/* Mismo color que el botón Cerrar del pie (.btn-tono en base.css §6): secundario
+   pero con color, para que no parezca apagado. */
+#acercaDeModal .ad-boton.ui-btn--ghost {
+    background: color-mix(in srgb, var(--modal-tono), white 15%);
+    border: 1px solid var(--modal-borde);
+    color: #fff;
+}
+#acercaDeModal .ad-boton.ui-btn--ghost:hover {
+    background: color-mix(in srgb, var(--modal-tono), white 15%);
+    filter: brightness(1.12);
+}
+/* .ui-btn pone display:inline-flex, que le gana al atributo hidden */
+#acercaDeModal [hidden] { display: none; }

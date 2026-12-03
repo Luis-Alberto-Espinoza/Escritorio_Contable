@@ -12,6 +12,7 @@ const fs = require('fs');
 const { shell } = require('electron');
 const { getInfoDatos, getCarpetaDatos, getCarpetaLogs, setCarpetaDatos } = require('./rutasDatos.js');
 const { buscarCarpetaCliente } = require('../cliente/buscarCarpetaCliente.js');
+const { setupActualizacionHandlers } = require('./actualizacion.js');
 
 // Manual publicado en GitHub Pages. Fija acá: la pantalla no puede pedir otra página.
 const URL_MANUAL = 'https://luis-alberto-espinoza.github.io/manual-escritorio-contable/';
@@ -19,12 +20,12 @@ const URL_MANUAL = 'https://luis-alberto-espinoza.github.io/manual-escritorio-co
 // "Acerca de": links fijos acá, por clave. La pantalla pide 'github', no una dirección.
 const LINKS_ACERCA_DE = {
     github: 'https://github.com/Luis-Alberto-Espinoza',
-    // Baja directo el zip del último Release: el nombre lo fija package.json → build.zip.artifactName.
-    descargas: 'https://github.com/Luis-Alberto-Espinoza/electron_puppeteer-arca/releases/latest/download/EscritorioContable-Windows.zip',
+    // La descarga del zip ya no pasa por el navegador: ver actualizacion.js.
     mail: 'mailto:espinoza.luis.alberto1981@gmail.com',
 };
 
 function setupDatosHandlers(ipcMain, app, dialog) {
+    setupActualizacionHandlers(ipcMain, dialog); // Acerca de: versión nueva + descarga
     ipcMain.handle('datos:getInfo', async () => getInfoDatos());
 
     ipcMain.handle('datos:abrirCarpeta', async () => {
@@ -87,7 +88,6 @@ function setupDatosHandlers(ipcMain, app, dialog) {
         autor: 'Luis Alberto Espinoza',
         mail: LINKS_ACERCA_DE.mail.replace('mailto:', ''),
         github: LINKS_ACERCA_DE.github,
-        descargas: LINKS_ACERCA_DE.descargas,
         licencia: 'GPL-3.0-or-later',
         anio: 2026,
     }));
