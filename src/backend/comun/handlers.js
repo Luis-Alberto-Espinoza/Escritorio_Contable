@@ -9,6 +9,7 @@
 // invalidar cachés y re-instanciar singletons por todos lados.
 
 const fs = require('fs');
+const path = require('path');
 const { shell, clipboard } = require('electron');
 const { getInfoDatos, getCarpetaDatos, getCarpetaLogs, setCarpetaDatos } = require('./rutasDatos.js');
 const { buscarCarpetaCliente } = require('../cliente/buscarCarpetaCliente.js');
@@ -84,6 +85,19 @@ function setupDatosHandlers(ipcMain, app, dialog) {
     });
 
     // Versión desde package.json (app.getVersion), nunca escrita a mano.
+    // Dónde está el programa que está corriendo (conviven varias versiones en carpetas
+    // distintas). Portable: el .exe real lo da PORTABLE_EXECUTABLE_FILE (execPath es el
+    // TEMP). Zip: execPath. Desarrollo: la carpeta del proyecto.
+    const ubicacionPrograma = () => process.env.PORTABLE_EXECUTABLE_FILE
+        || (app.isPackaged ? process.execPath : app.getAppPath());
+
+    ipcMain.handle('acercaDe:abrirUbicacion', async () => {
+        const ruta = ubicacionPrograma();
+        if (app.isPackaged) shell.showItemInFolder(ruta); // marca el .exe
+        else await shell.openPath(ruta);
+        return { ok: true };
+    });
+
     ipcMain.handle('acercaDe:info', async () => ({
         nombre: 'Escritorio Contable',
         version: app.getVersion(),
@@ -93,6 +107,9 @@ function setupDatosHandlers(ipcMain, app, dialog) {
         proyecto: LINKS_ACERCA_DE.proyecto,
         licencia: 'GPL-3.0-or-later',
         anio: 2026,
+        // Carpeta del programa: la del .exe (zip/portable) o la del proyecto (desarrollo).
+        ubicacion: app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE
+            ? path.dirname(ubicacionPrograma()) : ubicacionPrograma(),
     }));
 
     // Mail: además de abrir el programa de correo, copia la dirección al portapapeles

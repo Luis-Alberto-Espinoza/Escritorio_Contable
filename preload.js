@@ -196,14 +196,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     acercaDe: {
         info:      ()      => ipcRenderer.invoke('acercaDe:info'),
         abrirLink: (clave) => ipcRenderer.invoke('acercaDe:abrirLink', clave),
+        abrirUbicacion: () => ipcRenderer.invoke('acercaDe:abrirUbicacion'),
     },
 
     // Acerca de: versión nueva en GitHub + descarga del zip (la hace el programa, no el navegador).
     actualizacion: {
         revisar:      () => ipcRenderer.invoke('actualizacion:revisar'),
         estado:       () => ipcRenderer.invoke('actualizacion:estado'),
-        descargar:    (opciones) => ipcRenderer.invoke('actualizacion:descargar', opciones),
+        descargar:    () => ipcRenderer.invoke('actualizacion:descargar'),
         abrirCarpeta: () => ipcRenderer.invoke('actualizacion:abrirCarpeta'),
+        abrirNueva:   () => ipcRenderer.invoke('actualizacion:abrirNueva'),
         onProgreso:   (callback) => ipcRenderer.on('actualizacion:progreso', (_event, estado) => callback(estado)),
     },
 

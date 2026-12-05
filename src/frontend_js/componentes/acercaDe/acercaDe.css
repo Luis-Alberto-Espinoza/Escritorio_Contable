@@ -77,6 +77,8 @@
 }
 /* Pregunta "¿Querés descargarla igual?": los dos botones en la misma fila */
 #acercaDeModal .ad-confirmar .ad-boton { margin-right: 8px; }
+/* Botón al lado de un texto (fila Ubicación). */
+#acercaDeModal .ad-boton--linea { margin-left: 10px; vertical-align: middle; }
 /* "Descargar de nuevo" (ya estás al día): discreto. El ghost de base.css es para
    fondo claro; acá el fondo es oscuro. */
 /* Mismo color que el botón Cerrar del pie (.btn-tono en base.css §6): secundario

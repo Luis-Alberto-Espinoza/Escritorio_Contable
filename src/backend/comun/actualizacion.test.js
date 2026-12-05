@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { compararVersiones, mensajeError } = require('./actualizacion.js');
+const { compararVersiones, mensajeError, yaEstaDescargada } = require('./actualizacion.js');
 
 test('compara número por número, no como texto', () => {
     assert.strictEqual(compararVersiones('4.0.10', '4.0.9'), 1); // como texto daría al revés
@@ -24,4 +24,17 @@ test('errores técnicos → mensaje claro para el usuario', () => {
     assert.match(mensajeError(Object.assign(new Error('x'), { code: 'ENOSPC' })), /espacio/);
     assert.match(mensajeError(Object.assign(new Error('x'), { code: 'EACCES' })), /Elegí otra/);
     assert.strictEqual(mensajeError(new Error('raro')), 'No se pudo descargar. Volvé a intentarlo.');
+});
+
+test('ya descargada: la última bajada es más nueva que esta y es la de GitHub', () => {
+    const ultima = { version: '4.0.9' };
+    assert.strictEqual(yaEstaDescargada({ ultima, actual: '4.0.8', enGithub: '4.0.9' }), true);
+    // Sin GitHub (sin internet) igual se ofrece abrirla.
+    assert.strictEqual(yaEstaDescargada({ ultima, actual: '4.0.8', enGithub: null }), true);
+});
+
+test('no ya descargada: salió otra más nueva, o la bajada no es más nueva que esta', () => {
+    assert.strictEqual(yaEstaDescargada({ ultima: { version: '4.0.9' }, actual: '4.0.8', enGithub: '4.0.10' }), false);
+    assert.strictEqual(yaEstaDescargada({ ultima: { version: '4.0.9' }, actual: '4.0.9', enGithub: '4.0.9' }), false);
+    assert.strictEqual(yaEstaDescargada({ ultima: null, actual: '4.0.8', enGithub: '4.0.9' }), false);
 });

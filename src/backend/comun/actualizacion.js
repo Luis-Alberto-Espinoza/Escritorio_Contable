@@ -1,7 +1,11 @@
-// actualizacion.js — "Acerca de": revisar si hay versión nueva y bajar el zip (etapa 1).
+// actualizacion.js — "Acerca de": revisar si hay versión nueva, bajar el zip,
+// descomprimirlo y abrir la versión nueva.
 //
-// Etapa 1 = solo avisar y descargar. NO toca el programa instalado: descomprimir y
-// reemplazar es la etapa 2 (ojo: la carpeta de datos vive al lado del .exe).
+// Etapa 1: avisar y descargar. Etapa 2: al terminar la descarga se descomprime solo en
+// una carpeta nueva al lado del zip ("EscritorioContable 4.0.9"), se borra el zip (ya no
+// sirve y con las extensiones ocultas se confunde con la carpeta) y "Abrir la versión
+// nueva" la lanza y cierra esta. NO borra ni reemplaza la versión vieja. Los datos no se tocan: su carpeta no depende de dónde esté el
+// programa (ver rutasDatos.js).
 //
 // Por qué la descarga la hace el programa y no el navegador: así sabe el avance,
 // cuándo termina y la ruta exacta donde quedó el archivo.
@@ -14,8 +18,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
+const { execFile, spawn } = require('child_process');
 const { app, net, shell, BrowserWindow } = require('electron');
+const { getCarpetaDatos } = require('./rutasDatos.js');
 
 const REPO = 'Luis-Alberto-Espinoza/Escritorio_Contable'; // nombre actual (el viejo redirige)
 // El nombre lo fija package.json → build.win.artifactName. Mismo nombre en cada Release.
@@ -23,18 +28,16 @@ const NOMBRE_ZIP = 'EscritorioContable-Windows.zip';
 const URL_ULTIMA_VERSION = `https://api.github.com/repos/${REPO}/releases/latest`;
 const URL_ZIP = `https://github.com/${REPO}/releases/latest/download/${NOMBRE_ZIP}`;
 const NOMBRE_CONFIG = 'config_actualizacion.json';
+// El nombre lo fija package.json → productName.
+const NOMBRE_EXE = 'Escritorio Contable.exe';
 const ESPERA_REVISAR_MS = 10000;
 
-// Lo último que dijo GitHub: versión y huella (sha256) del zip publicado.
-// Sirve para saber si el zip que ya está en la carpeta elegida es idéntico.
-let ultimoRelease = null; // { version, huella }
-
-// Destino elegido cuando el zip ya estaba: espera que el usuario confirme.
-let destinoPendiente = null;
+// Lo último que dijo GitHub: la versión (para nombrar la carpeta descomprimida).
+let ultimoRelease = null; // { version }
 
 // Estado de la descarga en curso. Vive acá (no en la pantalla) para que, si el usuario
 // cierra Acerca de y lo vuelve a abrir, vea cómo va.
-let estado = { fase: 'inactivo' }; // inactivo | descargando | listo | error
+let estado = { fase: 'inactivo' }; // inactivo | descargando | descomprimiendo | preparado | error
 
 /** "v4.0.8" o "4.0.8" → [4, 0, 8]. Lo que no es número cuenta como 0. */
 function partesVersion(texto) {
@@ -83,10 +86,7 @@ async function revisarVersion() {
         const datos = await res.json();
         const ultima = String(datos.tag_name || '').replace(/^v/i, '');
         if (!ultima) return { ok: false, actual, error: 'GitHub no informó la versión' };
-        const zip = (datos.assets || []).find(a => a.name === NOMBRE_ZIP);
-        // GitHub da la huella como "sha256:abc...". Si no viene, no se compara.
-        const huella = zip && /^sha256:/.test(zip.digest || '') ? zip.digest.slice(7).toLowerCase() : null;
-        ultimoRelease = { version: ultima, huella };
+        ultimoRelease = { version: ultima };
         return { ok: true, actual, ultima, hayNueva: compararVersiones(ultima, actual) > 0 };
     } catch (e) {
         return { ok: false, actual, error: e.name === 'AbortError' ? 'GitHub no respondió a tiempo' : e.message };
@@ -95,47 +95,55 @@ async function revisarVersion() {
     }
 }
 
-/** Huella sha256 de un archivo, leyéndolo por partes (el zip pesa unos 140 MB). */
-function huellaDeArchivo(ruta) {
-    return new Promise((ok, mal) => {
-        const hash = crypto.createHash('sha256');
-        fs.createReadStream(ruta)
-            .on('data', parte => hash.update(parte))
-            .on('end', () => ok(hash.digest('hex')))
-            .on('error', mal);
-    });
-}
-
-/** ¿El archivo de `ruta` es idéntico al zip publicado? false si no hay con qué comparar. */
-async function esIgualAlPublicado(ruta) {
-    if (!ultimoRelease || !ultimoRelease.huella || !fs.existsSync(ruta)) return false;
-    try {
-        return (await huellaDeArchivo(ruta)) === ultimoRelease.huella;
-    } catch (e) {
-        console.error('[actualizacion] no se pudo leer el zip existente:', e.message);
-        return false;
-    }
-}
-
 function rutaConfig() {
     return path.join(app.getPath('userData'), NOMBRE_CONFIG);
 }
 
-function leerCarpetaRecordada() {
+// config_actualizacion.json lo comparten TODAS las versiones (userData es el mismo):
+//   carpetaDescarga  = la última carpeta elegida en "Guardar como".
+//   ultimaDescargada = { version, carpeta, rutaExe } de la última versión descomprimida.
+// Así una versión vieja sabe que la nueva ya está bajada y no ofrece otra copia.
+function leerConfig() {
     try {
-        const c = JSON.parse(fs.readFileSync(rutaConfig(), 'utf8')).carpetaDescarga;
-        return typeof c === 'string' && c && fs.existsSync(c) ? c : null;
+        const c = JSON.parse(fs.readFileSync(rutaConfig(), 'utf8'));
+        return c && typeof c === 'object' ? c : {};
     } catch {
-        return null;
+        return {};
     }
 }
 
-function recordarCarpeta(carpeta) {
+function guardarConfig(cambios) {
     try {
-        fs.writeFileSync(rutaConfig(), JSON.stringify({ carpetaDescarga: carpeta }, null, 2));
+        fs.writeFileSync(rutaConfig(), JSON.stringify({ ...leerConfig(), ...cambios }, null, 2));
     } catch (e) {
-        console.error('[actualizacion] no se pudo recordar la carpeta:', e.message);
+        console.error('[actualizacion] no se pudo guardar la config:', e.message);
     }
+}
+
+function leerCarpetaRecordada() {
+    const c = leerConfig().carpetaDescarga;
+    return typeof c === 'string' && c && fs.existsSync(c) ? c : null;
+}
+
+function recordarCarpeta(carpeta) {
+    guardarConfig({ carpetaDescarga: carpeta });
+}
+
+/** La última versión descomprimida, si su .exe sigue existiendo; si no, null. */
+function leerUltimaDescargada() {
+    const u = leerConfig().ultimaDescargada;
+    if (!u || typeof u.version !== 'string' || typeof u.rutaExe !== 'string') return null;
+    return fs.existsSync(u.rutaExe) ? u : null;
+}
+
+/**
+ * ¿Mostrar directo "ya está descargada" en vez de ofrecer descargar? Sí si la última
+ * descomprimida es más nueva que esta y no hay otra más nueva en GitHub (o no se pudo
+ * preguntar). Sin tocar el disco: se testea con datos de mentira.
+ */
+function yaEstaDescargada({ ultima, actual, enGithub }) {
+    if (!ultima || compararVersiones(ultima.version, actual) <= 0) return false;
+    return !enGithub || compararVersiones(ultima.version, enGithub) >= 0;
 }
 
 /** Carpeta del programa en Windows empaquetado (portable o zip), o null. */
@@ -202,49 +210,95 @@ async function bajarZip(destino) {
     }
 }
 
+/** ¿`hijo` es `padre` o está adentro? */
+function estaAdentro(hijo, padre) {
+    const rel = path.relative(padre, hijo);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+/** Corre un programa y espera que termine. */
+function correr(programa, args) {
+    return new Promise((ok, mal) => {
+        execFile(programa, args, { windowsHide: true }, (err, _out, errTexto) => {
+            if (err) return mal(new Error(`${programa}: ${errTexto || err.message}`));
+            ok();
+        });
+    });
+}
+
+/**
+ * Descomprime el zip en "<carpeta del zip>/EscritorioContable <versión>". Si esa carpeta
+ * ya existe, se pisa (y se avisa), salvo que sea la del programa que está corriendo o
+ * contenga la carpeta de datos: esas no se borran nunca.
+ * Sin instalar nada: Windows trae tar (desde Windows 10); Linux, unzip (para probar).
+ */
+async function descomprimir(rutaZip, version) {
+    const carpeta = path.join(path.dirname(rutaZip), `EscritorioContable ${version || 'nueva'}`);
+
+    const existia = fs.existsSync(carpeta);
+    if (existia) {
+        if (estaAdentro(path.dirname(process.execPath), carpeta)) {
+            throw Object.assign(new Error('carpeta_en_uso'), { codigoPropio: 'en_uso' });
+        }
+        if (estaAdentro(getCarpetaDatos(), carpeta)) {
+            throw Object.assign(new Error('carpeta_con_datos'), { codigoPropio: 'con_datos' });
+        }
+        fs.rmSync(carpeta, { recursive: true, force: true });
+    }
+    fs.mkdirSync(carpeta, { recursive: true });
+
+    if (process.platform === 'win32') await correr('tar', ['-xf', rutaZip, '-C', carpeta]);
+    else await correr('unzip', ['-q', '-o', rutaZip, '-d', carpeta]);
+
+    const rutaExe = path.join(carpeta, NOMBRE_EXE);
+    return { carpeta, rutaExe: fs.existsSync(rutaExe) ? rutaExe : null, existia };
+}
+
+function mensajeErrorDescomprimir(e) {
+    if (e.codigoPropio === 'en_uso') {
+        return 'La carpeta de la versión nueva es la del programa que estás usando: no se reemplaza.';
+    }
+    if (e.codigoPropio === 'con_datos') {
+        return 'La carpeta de la versión nueva tiene adentro tus datos: no se reemplaza.';
+    }
+    return 'Se descargó, pero no se pudo descomprimir. Descomprimí el zip a mano.';
+}
+
 function setupActualizacionHandlers(ipcMain, dialog) {
-    ipcMain.handle('actualizacion:revisar', async () => revisarVersion());
+    // Si la versión nueva ya se bajó antes (desde esta u otra versión), la respuesta trae
+    // `descargada` con el estado 'preparado': la pantalla muestra "ya está descargada".
+    ipcMain.handle('actualizacion:revisar', async () => {
+        const r = await revisarVersion();
+        if (estado.fase === 'inactivo' || estado.fase === 'error') {
+            const ultima = leerUltimaDescargada();
+            if (yaEstaDescargada({ ultima, actual: app.getVersion(), enGithub: r.ok ? r.ultima : null })) {
+                estado = { fase: 'preparado', version: ultima.version, carpetaNueva: ultima.carpeta,
+                    rutaExe: ultima.rutaExe, registrada: true };
+                return { ...r, descargada: estado };
+            }
+        }
+        return r;
+    });
 
     ipcMain.handle('actualizacion:estado', async () => estado);
 
     // Abre "Guardar como" y, si el usuario elige, arranca la descarga. Responde apenas
     // arranca: el avance llega por 'actualizacion:progreso'.
-    // Si en el destino ya está el zip idéntico al publicado, NO descarga: responde
-    // { yaExiste } y espera que la pantalla vuelva a llamar con { confirmar: true }.
     // En Linux el cuadro no pregunta "¿Reemplazar?": se pisa (decisión del usuario).
-    ipcMain.handle('actualizacion:descargar', async (event, opciones = {}) => {
-        if (estado.fase === 'descargando' || estado.fase === 'revisando') {
+    ipcMain.handle('actualizacion:descargar', async (event) => {
+        if (estado.fase === 'descargando' || estado.fase === 'descomprimiendo') {
             return { ok: false, error: 'ya_descargando' };
         }
 
-        let destino;
-        if (opciones.confirmar && destinoPendiente) {
-            destino = destinoPendiente;
-        } else {
-            const ventana = BrowserWindow.fromWebContents(event.sender);
-            const r = await dialog.showSaveDialog(ventana, {
-                title: 'Elegí dónde guardar la nueva versión',
-                defaultPath: path.join(carpetaSugerida(), NOMBRE_ZIP),
-                filters: [{ name: 'Archivo zip', extensions: ['zip'] }],
-            });
-            if (r.canceled || !r.filePath) return { ok: false, cancelado: true };
-            destino = r.filePath;
-            recordarCarpeta(path.dirname(destino));
-
-            if (fs.existsSync(destino)) {
-                const anterior = estado;
-                estado = { fase: 'revisando', carpeta: path.dirname(destino), nombre: path.basename(destino) };
-                avisar();
-                const igual = await esIgualAlPublicado(destino);
-                estado = anterior;
-                avisar();
-                if (igual) {
-                    destinoPendiente = destino;
-                    return { ok: false, yaExiste: true, ruta: destino, version: ultimoRelease.version };
-                }
-            }
-        }
-        destinoPendiente = null;
+        const ventana = BrowserWindow.fromWebContents(event.sender);
+        const r = await dialog.showSaveDialog(ventana, {
+            title: 'Elegí dónde guardar la nueva versión',
+            defaultPath: path.join(carpetaSugerida(), NOMBRE_ZIP),
+            filters: [{ name: 'Archivo zip', extensions: ['zip'] }],
+        });
+        if (r.canceled || !r.filePath) return { ok: false, cancelado: true };
+        const destino = r.filePath;
+        recordarCarpeta(path.dirname(destino));
 
         estado = {
             fase: 'descargando', ruta: destino,
@@ -253,8 +307,28 @@ function setupActualizacionHandlers(ipcMain, dialog) {
         };
         avisar();
 
+        const version = ultimoRelease && ultimoRelease.version;
         bajarZip(destino)
-            .then(() => { estado = { ...estado, fase: 'listo', porcentaje: 100 }; })
+            .then(async () => {
+                estado = { ...estado, fase: 'descomprimiendo', porcentaje: 100 };
+                avisar();
+                try {
+                    const r = await descomprimir(destino, version);
+                    estado = { ...estado, fase: 'preparado', version,
+                        carpetaNueva: r.carpeta, rutaExe: r.rutaExe, existia: r.existia };
+                    if (r.rutaExe) {
+                        guardarConfig({ ultimaDescargada: { version, carpeta: r.carpeta, rutaExe: r.rutaExe } });
+                    }
+                    // Descomprimió bien: el zip ya no sirve. Si falla, queda para hacerlo a mano.
+                    try { fs.rmSync(destino, { force: true }); }
+                    catch (e) { console.error('[actualizacion] no se pudo borrar el zip:', e.message); }
+                    // El explorador NO se abre solo: tapaba la app en medio del proceso.
+                    // Si el usuario lo quiere, está el botón "Abrir carpeta".
+                } catch (e) {
+                    console.error('[actualizacion] falló al descomprimir:', e.message);
+                    estado = { ...estado, fase: 'error', error: mensajeErrorDescomprimir(e) };
+                }
+            })
             .catch((e) => {
                 console.error('[actualizacion] falló la descarga:', e.code || '', e.message);
                 estado = { ...estado, fase: 'error', error: mensajeError(e) };
@@ -264,14 +338,37 @@ function setupActualizacionHandlers(ipcMain, dialog) {
         return { ok: true, estado };
     });
 
-    // Abre la carpeta con el zip marcado.
+    // Abre el explorador con el .exe nuevo marcado (o la carpeta, si no se encontró).
     ipcMain.handle('actualizacion:abrirCarpeta', async () => {
-        if (estado.fase !== 'listo' || !fs.existsSync(estado.ruta)) {
-            return { ok: false, error: 'No se encontró el archivo descargado' };
+        const marcar = estado.fase === 'preparado' ? (estado.rutaExe || estado.carpetaNueva) : null;
+        if (!marcar || !fs.existsSync(marcar)) {
+            return { ok: false, error: 'No se encontró la versión nueva' };
         }
-        shell.showItemInFolder(estado.ruta);
+        shell.showItemInFolder(marcar);
+        return { ok: true };
+    });
+
+    // Lanza el .exe nuevo y cierra este. Las dos conviven un instante: no hay bloqueo de
+    // instancia única. El explorador ya quedó abierto, por si la nueva no arranca.
+    ipcMain.handle('actualizacion:abrirNueva', async () => {
+        if (estado.fase !== 'preparado' || !estado.rutaExe || !fs.existsSync(estado.rutaExe)) {
+            return { ok: false, error: 'No se encontró el programa nuevo. Abrilo desde la carpeta.' };
+        }
+        if (process.platform !== 'win32') {
+            return { ok: false, error: 'La versión nueva es para Windows: acá no se puede abrir.' };
+        }
+        try {
+            const hijo = spawn(estado.rutaExe, [], {
+                cwd: path.dirname(estado.rutaExe), detached: true, stdio: 'ignore',
+            });
+            hijo.on('error', e => console.error('[actualizacion] no arrancó la nueva:', e.message));
+            hijo.unref();
+        } catch (e) {
+            return { ok: false, error: 'No se pudo abrir la versión nueva. Abrila desde la carpeta.' };
+        }
+        setTimeout(() => app.quit(), 500); // que la respuesta llegue a la pantalla
         return { ok: true };
     });
 }
 
-module.exports = { setupActualizacionHandlers, compararVersiones, partesVersion, mensajeError };
+module.exports = { setupActualizacionHandlers, compararVersiones, partesVersion, mensajeError, yaEstaDescargada };

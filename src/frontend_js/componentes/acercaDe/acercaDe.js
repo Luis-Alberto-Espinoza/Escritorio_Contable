@@ -12,7 +12,8 @@
  *
  * Actualización (window.electronAPI.actualizacion, backend comun/actualizacion.js):
  * al abrir se pregunta a GitHub si hay versión nueva; el botón abre "Guardar como"
- * y la descarga la hace el programa. El estado vive en el backend: si se cierra el
+ * y la descarga la hace el programa. Al terminar se descomprime sola y aparece
+ * "Abrir la versión nueva" (lanza el .exe nuevo y cierra este). El estado vive en el backend: si se cierra el
  * modal mientras baja, al volver a abrirlo se ve cómo va.
  */
 (function () {
@@ -34,6 +35,11 @@
                 <p class="ad-nombre" id="adNombre"></p>
                 <dl class="ad-datos">
                   <dt>Versión</dt>   <dd id="adVersion"></dd>
+                  <dt>Ubicación</dt>
+                  <dd>
+                    <span id="adUbicacion"></span>
+                    <button type="button" class="ui-btn ui-btn--ghost ad-boton ad-boton--linea" id="adAbrirUbicacion">Abrir carpeta</button>
+                  </dd>
                   <dt>Autor</dt>     <dd id="adAutor"></dd>
                   <dt>Contacto</dt>
                   <dd>
@@ -51,11 +57,12 @@
                     <button type="button" class="ui-btn ad-boton" id="adDescargar">Descargar la última versión</button>
                     <div class="ad-confirmar" id="adConfirmar" hidden>
                       <p class="ad-estado ad-estado--chico" id="adConfirmarTexto" aria-live="polite"></p>
-                      <button type="button" class="ui-btn ad-boton" id="adConfirmarSi">Descargar igual</button>
-                      <button type="button" class="ui-btn ui-btn--ghost ad-boton" id="adConfirmarNo">No descargar</button>
+                      <button type="button" class="ui-btn ad-boton" id="adConfirmarSi">Sí</button>
+                      <button type="button" class="ui-btn ui-btn--ghost ad-boton" id="adConfirmarNo">Cancelar</button>
                     </div>
                     <p class="ad-estado ad-estado--chico" id="adDescargaEstado" aria-live="polite"></p>
-                    <button type="button" class="ui-btn ad-boton" id="adAbrirCarpeta" hidden>Abrir carpeta</button>
+                    <button type="button" class="ui-btn ad-boton" id="adAbrirNueva" hidden>Abrir la versión nueva</button>
+                    <button type="button" class="ui-btn ui-btn--ghost ad-boton" id="adAbrirCarpeta" hidden>Abrir carpeta</button>
                   </dd>
                   <dt>Licencia</dt>  <dd id="adLicencia"></dd>
                 </dl>
@@ -85,25 +92,36 @@
             });
         });
 
+        document.getElementById('adAbrirUbicacion').addEventListener('click', () => {
+            window.electronAPI.acercaDe.abrirUbicacion();
+        });
+
         const act = window.electronAPI.actualizacion;
         const btnDescargar = document.getElementById('adDescargar');
         const confirmar = document.getElementById('adConfirmar');
+        const btnSi = document.getElementById('adConfirmarSi');
+        const btnNo = document.getElementById('adConfirmarNo');
+        let alConfirmar = null; // qué hace "sí" en la pregunta que está abierta
+        let alNegar = null;
 
-        // Respuesta de act.descargar(): arrancó, se canceló, o el zip ya estaba.
-        async function manejarRespuesta(res) {
-            if (res.yaExiste) {
-                // Pregunta dentro del modal (no el confirm del sistema, que no se puede estilar).
-                const texto = document.getElementById('adConfirmarTexto');
-                texto.textContent = `En la carpeta ${carpetaCorta(res.ruta, true)} ya está la v${res.version}, `
-                    + 'idéntica a la publicada. No hace falta volver a descargarla. ¿Querés descargarla igual?';
-                texto.title = res.ruta;
-                confirmar.hidden = false;
-                document.getElementById('adConfirmarNo').focus();
-                return;
-            }
+        // Pregunta dentro del modal (no el confirm del sistema, que no se puede estilar).
+        function preguntar({ texto, titulo, si, no, siHace, noHace }) {
+            const p = document.getElementById('adConfirmarTexto');
+            p.textContent = texto;
+            p.title = titulo || '';
+            btnSi.textContent = si;
+            btnNo.textContent = no;
+            alConfirmar = siHace;
+            alNegar = noHace;
+            confirmar.hidden = false;
+            btnNo.focus();
+        }
+
+        // Respuesta de act.descargar(): arrancó, se canceló o falló.
+        function manejarRespuesta(res) {
             if (res.ok) return pintarDescarga(res.estado);
             if (res.cancelado) { btnDescargar.disabled = false; return; }
-            if (res.error === 'ya_descargando') return pintarDescarga(await act.estado());
+            if (res.error === 'ya_descargando') return act.estado().then(e => pintarDescarga(e));
             pintarDescarga({ fase: 'error', error: res.error });
         }
 
@@ -111,14 +129,26 @@
             btnDescargar.disabled = true; // se bloquea ya: el cuadro "Guardar como" tarda un instante
             manejarRespuesta(await act.descargar());
         });
-        document.getElementById('adConfirmarSi').addEventListener('click', async () => {
-            confirmar.hidden = true;
-            manejarRespuesta(await act.descargar({ confirmar: true }));
-        });
-        document.getElementById('adConfirmarNo').addEventListener('click', () => {
-            confirmar.hidden = true;
-            btnDescargar.disabled = false;
-            btnDescargar.focus();
+        btnSi.addEventListener('click', () => { confirmar.hidden = true; if (alConfirmar) alConfirmar(); });
+        btnNo.addEventListener('click', () => { confirmar.hidden = true; if (alNegar) alNegar(); });
+
+        // La pregunta ocupa el lugar de los dos botones: un solo paso a la vez en pantalla.
+        const btnAbrirNueva = document.getElementById('adAbrirNueva');
+        const btnAbrirCarpeta = document.getElementById('adAbrirCarpeta');
+        const mostrarBotonesListo = (ver) => { btnAbrirNueva.hidden = !ver; btnAbrirCarpeta.hidden = !ver; };
+        btnAbrirNueva.addEventListener('click', async () => {
+            const e = await act.estado();
+            mostrarBotonesListo(false);
+            preguntar({
+                texto: `Se va a cerrar esta versión y se va a abrir la v${e.version || 'nueva'}. ¿Continuar?`,
+                si: 'Sí, abrir',
+                no: 'Cancelar',
+                siHace: async () => {
+                    const res = await act.abrirNueva();
+                    if (!res.ok) pintarDescarga(e, res.error);
+                },
+                noHace: () => { mostrarBotonesListo(true); btnAbrirNueva.focus(); },
+            });
         });
         document.getElementById('adAbrirCarpeta').addEventListener('click', async () => {
             const res = await act.abrirCarpeta();
@@ -139,26 +169,43 @@
         return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
     }
 
-    /** Pinta el estado de la descarga que manda el backend. */
-    function pintarDescarga(e) {
+    /** Pinta el estado de la descarga que manda el backend.
+     *  aviso = un mensaje extra (ej. la versión nueva no se pudo abrir). */
+    let faseActual = 'inactivo'; // la última que se pintó (pintarVersion la respeta)
+
+    function pintarDescarga(e, aviso) {
         const texto = document.getElementById('adDescargaEstado');
+        const textoVersion = document.getElementById('adVersionEstado');
         const btn = document.getElementById('adDescargar');
         const abrir = document.getElementById('adAbrirCarpeta');
+        const abrirNueva = document.getElementById('adAbrirNueva');
         if (!texto) return; // el modal todavía no se armó
 
-        btn.disabled = e.fase === 'descargando' || e.fase === 'revisando';
-        abrir.hidden = e.fase !== 'listo';
+        faseActual = e.fase;
+        btn.disabled = ['descargando', 'descomprimiendo'].includes(e.fase);
+        // Ya descargada: el botón Descargar sobra.
+        btn.hidden = e.fase === 'preparado';
+        abrir.hidden = e.fase !== 'preparado';
+        abrirNueva.hidden = e.fase !== 'preparado' || !e.rutaExe;
 
         // La ruta completa queda en el cartelito del mouse; en pantalla, solo la carpeta.
         texto.title = e.ruta || '';
         const carpeta = carpetaCorta(e.carpeta);
-        if (e.fase === 'revisando') {
-            texto.textContent = `Comparando con el zip que ya está en la carpeta ${carpeta}...`;
-        } else if (e.fase === 'descargando') {
+        if (e.fase === 'descargando') {
             const avance = e.total ? `${e.porcentaje} por ciento` : megas(e.recibido || 0);
             texto.textContent = `Descargando: ${avance}. Se guarda ${e.nombre} en la carpeta ${carpeta}.`;
-        } else if (e.fase === 'listo') {
-            texto.textContent = `Listo. Se guardó ${e.nombre} en la carpeta ${carpeta}.`;
+        } else if (e.fase === 'descomprimiendo') {
+            texto.textContent = 'Descargado. Descomprimiendo la versión nueva...';
+        } else if (e.fase === 'preparado') {
+            // El "Listo" reemplaza al "Hay una versión nueva" de arriba; abajo, solo avisos.
+            textoVersion.title = e.carpetaNueva || '';
+            textoVersion.textContent = (e.registrada
+                ? `La v${e.version} ya está descargada en la carpeta `
+                : `Listo. La v${e.version || 'nueva'} quedó en la carpeta `)
+                + `${carpetaCorta(e.carpetaNueva)}.`
+                + (e.existia ? ' La carpeta ya existía y se reemplazó.' : '')
+                + (e.rutaExe ? '' : ' No se encontró el programa adentro: revisá la carpeta.');
+            texto.textContent = aviso || '';
         } else if (e.fase === 'error') {
             texto.textContent = e.error || 'No se pudo descargar. Volvé a intentarlo.';
         } else {
@@ -175,8 +222,11 @@
             btn.textContent = etiqueta;
             btn.classList.toggle('ui-btn--ghost', discreto);
         };
+        if (faseActual === 'preparado') return;
         texto.textContent = 'Buscando versión nueva...';
         const r = await window.electronAPI.actualizacion.revisar();
+        if (r.descargada) return pintarDescarga(r.descargada); // bajada antes: no ofrecer otra
+        if (faseActual === 'preparado') return; // ya descargada: manda el "Listo"
         if (!r.ok) {
             texto.textContent = 'No se pudo revisar si hay versión nueva.';
             boton('Descargar la última versión', false);
@@ -198,6 +248,9 @@
         poner('adMail', 'Mail: ' + info.mail);
         poner('adProyecto', info.proyecto.replace('https://', ''));
         poner('adLicencia', info.licencia);
+        // En pantalla solo el nombre de la carpeta; la ruta completa, en el cartelito.
+        poner('adUbicacion', carpetaCorta(info.ubicacion));
+        document.getElementById('adUbicacion').title = info.ubicacion || '';
         poner('adCopyright', `© ${info.anio} ${info.autor}`);
     }
 
@@ -208,6 +261,9 @@
             modalInstance = new bootstrap.Modal(document.getElementById('acercaDeModal'));
         }
         modalInstance.show();
+        // El modal se arma una sola vez: una pregunta que quedó abierta al cerrarlo se
+        // cancela, si no al volver se ven la pregunta y los botones a la vez.
+        document.getElementById('adConfirmar').hidden = true;
         pintarDescarga(await window.electronAPI.actualizacion.estado());
         pintarVersion(); // sin await: el modal se ve ya, el estado llega cuando responda GitHub
     };
