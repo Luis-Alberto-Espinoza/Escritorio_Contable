@@ -203,135 +203,100 @@ function clasificarDialogoLogin(mensaje) {
 const soloDigitos = (v) => String(v).replace(/\D/g, '');
 
 /**
- * Maneja el modal de actualización de email que puede aparecer después del login
- * @param {import('puppeteer').Page} page - La instancia de la página de Puppeteer.
- * @returns {Promise<string>} 'OK' si se manejó correctamente o no apareció, 'ERROR' si falló
+ * Modales que ATM muestra después de un login bueno y que se sortean con "Postergar".
+ * Si ATM inventa otro con el mismo esquema (modal bootstrap + botón Postergar adentro),
+ * alcanza con sumarlo acá.
  */
-async function manejarModalActualizacionEmail(page) {
+const MODALES_POSTERGABLES_ATM = [
+    { id: 'divMisTramitesConfirmarEmails', nombre: 'actualización de email' },
+    { id: 'divMisTramitesSegundoFactor', nombre: 'doble factor de autenticación' },
+];
+
+/** ¿El modal con ese id está a la vista? Corre dentro de la página. */
+function modalVisibleEnPagina(id) {
+    const modal = document.getElementById(id);
+    if (!modal) return false;
+    const style = window.getComputedStyle(modal);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+}
+
+/**
+ * Si el modal está visible, aprieta el "Postergar" que está ADENTRO de ese modal
+ * (no cualquiera de la página: hay más de un modal con ese botón) y espera que se cierre.
+ * @param {import('puppeteer').Page} page
+ * @param {{id: string, nombre: string}} modal
+ * @param {number} timeout - Cuánto esperar a que aparezca.
+ * @returns {Promise<'NO_APARECIO'|'POSTERGADO'|'NO_SE_CERRO'>}
+ */
+async function postergarModalAtm(page, { id, nombre }, timeout) {
     try {
-        console.log('[manejarModalActualizacionEmail] Verificando si existe modal de email...');
+        await page.waitForFunction(modalVisibleEnPagina, { timeout }, id);
+    } catch {
+        return 'NO_APARECIO';
+    }
+    console.log(`[postergarModalAtm] Apareció el modal de ${nombre}, apretando "Postergar"...`);
 
-        // No dormimos a ciegas: el login ya navegó con networkidle2, así que si el modal
-        // va a aparecer, aparece enseguida. waitForFunction sondea solo (cada ~100ms) y
-        // corta apenas lo ve. Si no aparece, el timeout corto es el único costo.
-        const TIMEOUT_MODAL = 2500; // antes 3000ms fijos + 7000ms de timeout
-        let btnPostergar = null;
+    // Click del DOM (no del mouse): dispara onclick y data-dismiss aunque el modal
+    // todavía esté en la animación de entrada.
+    const clickeado = await page.evaluate((idModal) => {
+        const modal = document.getElementById(idModal);
+        const btn = modal && Array.from(modal.querySelectorAll('button'))
+            .find(b => b.textContent.trim().toLowerCase() === 'postergar');
+        if (!btn) return false;
+        btn.click();
+        return true;
+    }, id);
 
+    if (!clickeado) {
+        console.warn(`⚠️ [postergarModalAtm] Modal de ${nombre} visible pero sin botón "Postergar"`);
+        return 'NO_SE_CERRO';
+    }
+
+    try {
+        await page.waitForFunction((idModal) => {
+            const modal = document.getElementById(idModal);
+            return !modal || window.getComputedStyle(modal).display === 'none';
+        }, { timeout: 3000 }, id);
+        console.log(`✅ [postergarModalAtm] Modal de ${nombre} postergado`);
+        return 'POSTERGADO';
+    } catch {
+        console.warn(`⚠️ [postergarModalAtm] Se apretó "Postergar" pero el modal de ${nombre} no se cerró`);
+        return 'NO_SE_CERRO';
+    }
+}
+
+/**
+ * Después de un login bueno, posterga los modales conocidos de ATM para dejar la
+ * ventana limpia. Nunca frena el flujo: si alguno no se cierra, solo avisa en el log.
+ * @param {import('puppeteer').Page} page
+ */
+async function postergarModalesPostLogin(page) {
+    try {
+        // No dormimos a ciegas: el login ya navegó con networkidle2, así que si algún
+        // modal va a aparecer, aparece enseguida. Una sola espera para todos.
+        const ids = MODALES_POSTERGABLES_ATM.map(m => m.id);
         try {
-            // Esperar a que el modal esté visible usando evaluación del display
-            console.log('[manejarModalActualizacionEmail] Esperando modal con id "divMisTramitesConfirmarEmails"...');
-
             await page.waitForFunction(
-                () => {
-                    const modal = document.getElementById('divMisTramitesConfirmarEmails');
+                (lista) => lista.some((id) => {
+                    const modal = document.getElementById(id);
                     if (!modal) return false;
                     const style = window.getComputedStyle(modal);
-                    return style.display === 'block' && style.visibility !== 'hidden';
-                },
-                { timeout: TIMEOUT_MODAL }
+                    return style.display !== 'none' && style.visibility !== 'hidden';
+                }),
+                { timeout: 2500 },
+                ids
             );
-
-            console.log('✅ [manejarModalActualizacionEmail] Modal de emails detectado como visible');
-
-            // Esperar un poco más para que el modal termine de renderizarse
-            await new Promise(resolve => setTimeout(resolve, 1000));
-
-            // Buscar el botón "Postergar" de forma más simple
-            console.log('[manejarModalActualizacionEmail] Buscando botón "Postergar"...');
-
-            // Intentar múltiples estrategias de búsqueda
-            btnPostergar = await page.evaluateHandle(() => {
-                // Buscar dentro del modal específico
-                const modal = document.getElementById('divMisTramitesConfirmarEmails');
-                if (!modal) {
-                    console.log('[DEBUG] Modal no encontrado por ID');
-                    return null;
-                }
-
-                // Buscar todos los botones dentro del modal
-                const botones = modal.querySelectorAll('button');
-                console.log(`[DEBUG] Botones encontrados en modal: ${botones.length}`);
-
-                for (const btn of botones) {
-                    console.log(`[DEBUG] Botón texto: "${btn.textContent.trim()}"`);
-                    if (btn.textContent.includes('Postergar')) {
-                        console.log('[DEBUG] ¡Botón Postergar encontrado!');
-                        return btn;
-                    }
-                }
-
-                console.log('[DEBUG] Botón Postergar NO encontrado');
-                return null;
-            });
-
-            // Verificar si se encontró el botón
-            const encontrado = await btnPostergar.evaluate(btn => btn !== null);
-            if (encontrado) {
-                console.log('✅ [manejarModalActualizacionEmail] Botón "Postergar" encontrado');
-            } else {
-                console.warn('⚠️ [manejarModalActualizacionEmail] Modal visible pero botón "Postergar" no encontrado');
-                btnPostergar = null;
-            }
-
         } catch {
-            // No apareció el modal, es normal
-            console.log('[manejarModalActualizacionEmail] No apareció el aviso de email (normal)');
-            return 'OK';
+            console.log('[postergarModalesPostLogin] No apareció ningún modal (normal)');
+            return;
         }
 
-        // Si encontramos el botón, hacer clic
-        if (btnPostergar) {
-            console.log('👆 [manejarModalActualizacionEmail] Haciendo clic en "Postergar"...');
-
-            // Verificar que el botón sea visible y clicable
-            const esVisible = await btnPostergar.evaluate(btn => {
-                const rect = btn.getBoundingClientRect();
-                const style = window.getComputedStyle(btn);
-                return rect.width > 0 &&
-                       rect.height > 0 &&
-                       style.display !== 'none' &&
-                       style.visibility !== 'hidden';
-            });
-
-            if (!esVisible) {
-                console.warn('⚠️ [manejarModalActualizacionEmail] El botón existe pero no es visible');
-                return 'ERROR';
-            }
-
-            // Hacer clic en el botón
-            await btnPostergar.click();
-            console.log('✅ [manejarModalActualizacionEmail] Clic en "Postergar" ejecutado');
-
-            // Esperar a que el modal se cierre
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-            // Verificar que el modal se cerró
-            const modalCerrado = await page.evaluate(() => {
-                const botones = Array.from(document.querySelectorAll('button'));
-                const btnPostergar = botones.find(btn => btn.textContent.includes('Postergar'));
-                if (!btnPostergar) return true; // El botón ya no existe, modal cerrado
-
-                const style = window.getComputedStyle(btnPostergar);
-                return style.display === 'none' || style.visibility === 'hidden';
-            });
-
-            if (modalCerrado) {
-                console.log('✅ [manejarModalActualizacionEmail] Modal cerrado exitosamente');
-                return 'OK';
-            } else {
-                console.warn('⚠️ [manejarModalActualizacionEmail] El modal podría no haberse cerrado completamente');
-                return 'OK'; // Continuamos de todos modos
-            }
+        // Puede haber más de uno: se revisan todos; el que no está, se saltea rápido.
+        for (const modal of MODALES_POSTERGABLES_ATM) {
+            await postergarModalAtm(page, modal, 1000);
         }
-
-        console.log('[manejarModalActualizacionEmail] No se detectó modal de email');
-        return 'OK';
-
     } catch (error) {
-        console.error('❌ [manejarModalActualizacionEmail] Error inesperado:', error.message);
-        console.error('Stack:', error.stack);
-        // No bloqueamos el flujo por este error
-        return 'OK';
+        console.error('❌ [postergarModalesPostLogin] Error inesperado (se sigue igual):', error.message);
     }
 }
 
@@ -603,12 +568,8 @@ async function loginATMSinAviso(page, credencialesATM) {
                     // Esperar a que redirija o maneje el modal de email si aparece
                     await new Promise(resolve => setTimeout(resolve, 2000));
 
-                    // Manejar modal de email si aparece
-                    const modalEmailPostergado = await manejarModalActualizacionEmail(page);
-                    if (modalEmailPostergado === 'ERROR') {
-                        console.log('🔴 [loginATM] No se pudo postergar la actualización de email.');
-                        return { success: false, error: 'EMAIL_UPDATE_MODAL_ERROR', message: 'No se pudo cerrar el modal de actualización de email' };
-                    }
+                    // Postergar los modales de ATM (email, doble factor) si aparecen
+                    await postergarModalesPostLogin(page);
 
                     return {
                         success: true,
@@ -634,13 +595,8 @@ async function loginATMSinAviso(page, credencialesATM) {
             }
         }
 
-        // Verificar si apareció el modal de actualización de email
-        // TODO: Ajustar los selectores según la implementación real del modal
-        const modalEmailPostergado = await manejarModalActualizacionEmail(page);
-        if (modalEmailPostergado === 'ERROR') {
-            console.log('🔴 [loginATM] No se pudo postergar la actualización de email.');
-            return { success: false, error: 'EMAIL_UPDATE_MODAL_ERROR', message: 'No se pudo cerrar el modal de actualización de email' };
-        }
+        // Postergar los modales de ATM (email, doble factor) si aparecen
+        await postergarModalesPostLogin(page);
 
         console.log('✅ [loginATM] Login completado con éxito.');
         return { success: true };
@@ -740,4 +696,4 @@ async function debugPopupElements(page) {
   return popupInfo;
 }
 
-module.exports = { loginATM, exigirLoginATM, debugPopupElements, manejarModalActualizacionEmail, clasificarDialogoLogin, MENSAJES_LOGIN_ATM };
+module.exports = { loginATM, exigirLoginATM, debugPopupElements, postergarModalesPostLogin, clasificarDialogoLogin, MENSAJES_LOGIN_ATM };
