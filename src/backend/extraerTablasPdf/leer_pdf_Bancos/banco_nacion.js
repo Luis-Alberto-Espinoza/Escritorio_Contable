@@ -178,33 +178,6 @@ async function procesarBancoNacion(filePath) {
     }
 }
 
-// --- BLOQUE DE EJECUCIÓN INDEPENDIENTE ---
-
-if (require.main === module) {
-    (async () => {
-        console.log('Ejecutando [banco_nacion.js] en modo de prueba independiente...');
-        
-        const rutaDePrueba = '/home/pinchechita/Descargas/8-25-4.pdf';
-        const archivoJsonSalida = 'registros_nacion.json';
-        const archivoCsvSalida = 'registros_nacion.csv';
-
-        console.log(`Procesando archivo: ${rutaDePrueba}`);
-        const resultado = await procesarBancoNacion(rutaDePrueba);
-
-        if (resultado && resultado.datos.length > 0) {
-            console.log(`Se encontraron ${resultado.datos.length} registros.`);
-            
-            fs.writeFileSync(archivoJsonSalida, JSON.stringify(resultado.datos, null, 2), 'utf8');
-            console.log(`✓ Archivo JSON de prueba guardado en: ${archivoJsonSalida}`);
-
-            fs.writeFileSync(archivoCsvSalida, resultado.textoCsv, 'utf8');
-            console.log(`✓ Archivo CSV de prueba guardado en: ${archivoCsvSalida}`);
-        } else {
-            console.log('No se pudo procesar el PDF o no se encontraron registros.');
-        }
-    })();
-}
-
 // --- EXPORTACIONES DEL MÓDULO ---
 
 module.exports = { 

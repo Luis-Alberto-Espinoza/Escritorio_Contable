@@ -285,68 +285,6 @@ function procesarBancoNacion(allFilas) {
     }
 }
 
-// --- BLOQUE DE EJECUCIÓN INDEPENDIENTE (SOLO PARA PRUEBAS) ---
-
-if (require.main === module) {
-    (async () => {
-        console.log('Ejecutando [banco_nacion.js] en modo de prueba independiente...');
-        console.log('NOTA: En producción, este especialista es llamado por el Manager.');
-
-        // Solo en modo de prueba independiente, necesitamos cargar el PDF nosotros mismos
-        const pdfjsLib = require('pdfjs-dist/legacy/build/pdf.js');
-        pdfjsLib.GlobalWorkerOptions.workerSrc = require.resolve('pdfjs-dist/legacy/build/pdf.worker.js');
-
-        const rutaDePrueba = '/home/pinchechita/Descargas/8-25-4.pdf';
-        const archivoJsonSalida = 'registros_nacion.json';
-        const archivoCsvSalida = 'registros_nacion.csv';
-
-        console.log(`Procesando archivo: ${rutaDePrueba}`);
-
-        // Parsear el PDF de la misma manera que lo hace el Manager
-        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(await require('fs').promises.readFile(rutaDePrueba)), verbosity: 0 });
-        const pdf = await loadingTask.promise;
-        let allFilas = [];
-
-        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-            const page = await pdf.getPage(pageNum);
-            const content = await page.getTextContent();
-            const filasMap = new Map();
-
-            content.items.forEach(item => {
-                const y = item.transform[5];
-                const yExistente = [...filasMap.keys()].find(key => Math.abs(y - key) <= 5);
-                if (yExistente) {
-                    filasMap.get(yExistente).push(item);
-                } else {
-                    filasMap.set(y, [item]);
-                }
-            });
-
-            const filasDePagina = [...filasMap.entries()]
-                .sort((a, b) => b[0] - a[0])
-                .map(([y, items]) => ({ y, items: items.sort((a, b) => a.transform[4] - b.transform[4]) }));
-
-            allFilas.push(...filasDePagina);
-        }
-
-        // Ahora sí llamar al procesador con allFilas
-        const resultado = procesarBancoNacion(allFilas);
-
-        if (resultado && resultado.datos && resultado.datos.length > 0) {
-            console.log(`Se encontraron ${resultado.datos.length} registros.`);
-
-            fs.writeFileSync(archivoJsonSalida, JSON.stringify(resultado.datos, null, 2), 'utf8');
-            console.log(`✓ Archivo JSON de prueba guardado en: ${archivoJsonSalida}`);
-
-            const textoCsv = generarTextoCsvBancoNacion(resultado.datos);
-            fs.writeFileSync(archivoCsvSalida, textoCsv, 'utf8');
-            console.log(`✓ Archivo CSV de prueba guardado en: ${archivoCsvSalida}`);
-        } else {
-            console.log('No se pudo procesar el PDF o no se encontraron registros.');
-        }
-    })();
-}
-
 // --- EXPORTACIONES DEL MÓDULO ---
 
 module.exports = { 
