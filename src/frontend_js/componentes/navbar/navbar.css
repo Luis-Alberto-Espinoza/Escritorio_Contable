@@ -79,7 +79,7 @@ body {
     position: absolute;
     top: calc(100% + 6px);
     left: 0;
-    min-width: 220px;
+    min-width: 300px;
     background: var(--grad-primario-suave);
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: var(--radio-sm);
@@ -93,6 +93,7 @@ body {
 
 .app-navbar .nav-dropdown-atm .nav-dropdown-menu {
     background: var(--grad-atm-suave);
+    min-width: 220px;   /* ATM tiene nombres cortos; AFIP necesita 300 */
 }
 
 .app-navbar .nav-dropdown-menu.abierto {

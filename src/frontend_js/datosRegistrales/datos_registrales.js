@@ -13,13 +13,13 @@ window.inicializarModuloDatosRegistrales = () => {
     // Antes que el selector: su onCambioSeleccion ya habilita el lanzador.
     const lanzador = window.lanzadorAutomatizacion.crear(document.getElementById('lanzadorDr'), {
         acciones: [{
-            texto: 'Descargar datos registrales',
+            texto: 'Descargar Datos Registrales',
             preparar: elegidos,
             confirmar: (contribuyentes) => ({
-                title: 'Datos registrales',
+                title: 'Descargar Datos Registrales',
                 message: `Se van a descargar los datos registrales de ${contribuyentes.length} cliente(s):\n\n - ${contribuyentes.map(c => `${c.nombre} (${c.cuit})`).join('\n - ')}`
             }),
-            rueda: { servicio: 'ARCA', subservicio: 'Datos registrales', mensaje: 'Iniciando sesión en AFIP…' },
+            rueda: { servicio: 'ARCA', subservicio: 'Descargar Datos Registrales', mensaje: 'Iniciando sesión en AFIP…' },
             ejecutar: procesar
         }]
     });

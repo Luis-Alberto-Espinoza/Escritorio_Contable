@@ -611,7 +611,7 @@ function prepararCarga(grabar) {
 // Confirmación antes de lanzar (igual que los lotes): qué se va a hacer y si persiste.
 function confirmarCarga({ cliente, empresaObjetivo, mesAnio, fechaPago, hoja, cantidadTxt, grabar, reemplazarBorrador }) {
     return {
-        title: 'Declaración Jurada',
+        title: 'Cargar DDJJ de Ingresos Brutos',
         message: `Cliente: ${cliente.nombre}\nEmpresa: ${empresaObjetivo || '—'}\nPeríodo: ${mesAnio} · Pago: ${fechaPago}`
             + `\nExcel: ${archivoExcel ? `${archivoExcel.split(/[\\/]/).pop()} (${hoja})` : 'sin Excel'}`
             + `\nRetenciones: ${cantidadTxt} archivo(s) .txt`
@@ -628,7 +628,7 @@ async function ejecutarCarga({ cliente, empresaObjetivo, organismo, formulario, 
     corridaGraba = grabar;
     actualizarBotonCargar();
     if (window.ruedaTrabajando) window.ruedaTrabajando.mostrar({
-        servicio: 'ARCA', subservicio: 'Declaración Jurada', mensaje: 'Iniciando sesión en AFIP…'
+        servicio: 'ARCA', subservicio: 'Cargar DDJJ de Ingresos Brutos', mensaje: 'Iniciando sesión en AFIP…'
     });
 
     try {
@@ -735,7 +735,7 @@ async function ejecutarBuscar({ cliente, empresaObjetivo, organismo, formulario,
     enCurso = true;
     actualizarBotonCargar();
     if (window.ruedaTrabajando) window.ruedaTrabajando.mostrar({
-        servicio: 'ARCA', subservicio: 'Declaración Jurada · Buscar', mensaje: 'Iniciando sesión en AFIP…'
+        servicio: 'ARCA', subservicio: 'Cargar DDJJ de Ingresos Brutos · Buscar', mensaje: 'Iniciando sesión en AFIP…'
     });
     try {
         const r = await window.electronAPI.declaracionJurada.buscar({ cliente, empresaObjetivo, organismo, formulario, periodo, accion, visible });

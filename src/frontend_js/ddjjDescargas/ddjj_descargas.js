@@ -175,12 +175,12 @@ window.inicializarModuloDdjjDescargas = () => {
             texto: 'Descargar',
             preparar,
             confirmar: ({ trabajos, formulario, sonRestantes }) => ({
-                title: 'DDJJ descargas',
+                title: 'Descargar DDJJ presentadas',
                 message: (sonRestantes ? 'Solo los que quedaron sin salir (cancelados, con error o parciales).\n\n' : '')
                     + `Se van a bajar las DDJJ presentadas (${formulario}) de ${trabajos.length} cliente(s):\n\n - `
                     + trabajos.map(t => `${t.nombre}: ${rango(t)} · ${queBaja(t)}`).join('\n - ')
             }),
-            rueda: { servicio: 'ARCA', subservicio: 'DDJJ descargas', mensaje: 'Iniciando sesión en AFIP…' },
+            rueda: { servicio: 'ARCA', subservicio: 'Descargar DDJJ presentadas', mensaje: 'Iniciando sesión en AFIP…' },
             ejecutar: procesar
         }],
         auxiliares: [{

@@ -10,18 +10,18 @@
     // Etiquetas legibles por dominio (clave técnica → texto). Si llega uno nuevo
     // sin mapear, se muestra la clave cruda (no rompe).
     const LABEL_DOMINIO = {
-        vep: 'Generar VEP',
+        vep: 'Generar VEP desde CCMA',
         consultaDeuda: 'Consulta de Deuda',
         factura: 'Facturas',
-        declaracionJurada: 'Declaración Jurada',
+        declaracionJurada: 'Cargar DDJJ de Ingresos Brutos',
         tasaCero: 'Tasa Cero',
         retenciones: 'Retenciones',
         planDePago: 'Plan de Pago',
-        datosRegistrales: 'Datos registrales',
-        ddjjPendientes: 'DDJJ pendientes',
-        ddjjDescargas: 'DDJJ descargas',
-        descargarLibroIvaDdjj: 'Descargar Libro IVA y DDJJ de IVA',
-        importarLibroIva: 'Portal IVA'
+        datosRegistrales: 'Descargar Datos Registrales',
+        ddjjPendientes: 'Consultar DDJJ pendientes',
+        ddjjDescargas: 'Descargar DDJJ presentadas',
+        descargarLibroIvaDdjj: 'Descargar Libro IVA y DDJJ de IVA (Portal IVA)',
+        importarLibroIva: 'Importar Libro IVA (Portal IVA)'
     };
 
     const LABEL_ESTADO = {

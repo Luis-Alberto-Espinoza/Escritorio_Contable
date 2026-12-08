@@ -42,7 +42,7 @@ window.inicializarModuloImportarLibroIva = () => {
 
     // Antes que el selector: su onCambioSeleccion ya habilita el lanzador.
     // Acción 0 (Cargar) queda a la derecha; Vista Previa a su izquierda.
-    const RUEDA = { servicio: 'ARCA', subservicio: 'Portal IVA', mensaje: 'Iniciando sesión en AFIP…' };
+    const RUEDA = { servicio: 'ARCA', subservicio: 'Importar Libro IVA', mensaje: 'Iniciando sesión en AFIP…' };
     const lanzador = window.lanzadorAutomatizacion.crear(document.getElementById('lanzadorIl'), {
         acciones: [{
             texto: 'Cargar Libro IVA',
@@ -667,7 +667,7 @@ window.inicializarModuloImportarLibroIva = () => {
     function confirmarCarga({ contribuyentes }) {
         const conArchivos = contribuyentes.filter(c => c.origen === 'archivos');
         return {
-            title: 'Portal IVA',
+            title: 'Importar Libro IVA',
             message: `Período: ${textoPeriodo(periodoActual())}\n\nSe va a cargar el Libro IVA de ${contribuyentes.length} cliente(s):\n\n - `
                 + contribuyentes.map(c => `${c.nombre} (${c.cuit}): ${c.origen === 'archivos'
                     ? `Mis archivos (${c.archivos.length} txt)${c.respaldo ? ', con respaldo en Excel' : ''}`
@@ -694,7 +694,7 @@ window.inicializarModuloImportarLibroIva = () => {
 
     function confirmarVistaPrevia({ contribuyentes }) {
         return {
-            title: 'Portal IVA · Vista Previa',
+            title: 'Importar Libro IVA · Vista Previa',
             message: `Período: ${textoPeriodo(periodoActual())}\n\nSe va a abrir la Vista Previa de ${contribuyentes.length} cliente(s):\n\n - `
                 + contribuyentes.map(c => `${c.nombre} (${c.cuit})`).join('\n - ')
                 + '\n\nNo importa, no borra ni descarga nada. El navegador queda abierto.'

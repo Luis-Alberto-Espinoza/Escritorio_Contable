@@ -280,7 +280,7 @@ function crearLanzadores() {
             texto: 'Generar VEP para 0 cliente(s)',
             preparar: prepararGenerarVEP,
             confirmar: (usuarios) => ({
-                title: 'Generar VEP',
+                title: 'Generar VEP desde CCMA',
                 message: `Se va a generar el VEP de ${usuarios.length} cliente(s).`,
                 confirmText: 'Generar'
             }),
@@ -783,7 +783,7 @@ function limpiarSelecciones() {
 function mostrarProgreso(mostrar, mensaje = 'Generando VEPs…') {
     if (!window.ruedaTrabajando) return;
     if (mostrar) {
-        window.ruedaTrabajando.mostrar({ servicio: 'ARCA', subservicio: 'Generar VEP', mensaje });
+        window.ruedaTrabajando.mostrar({ servicio: 'ARCA', subservicio: 'Generar VEP desde CCMA', mensaje });
     } else {
         window.ruedaTrabajando.ocultar();
     }

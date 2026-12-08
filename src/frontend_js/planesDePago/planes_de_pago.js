@@ -68,7 +68,7 @@ window.inicializarModuloPlanesDePago = () => {
             ayuda: 'Baja todo lo que pasa el filtro, sin elegir plan por plan',
             preparar: prepararLote,
             confirmar: ({ loteRepresentantes, opciones }) => ({
-                title: 'Planes de Pago',
+                title: 'Descargar Planes de Pago',
                 message: `Se procesarán ${loteRepresentantes.length} representante(s):${detalleLote(loteRepresentantes)}\n\nSe bajan ${opciones.queSeBaja}.`
             }),
             rueda: { servicio: 'ARCA', subservicio: 'Plan de Pagos', mensaje: 'Descargando los planes…' },

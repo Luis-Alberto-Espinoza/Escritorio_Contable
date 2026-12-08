@@ -697,7 +697,7 @@ function actualizarBotonConfirmar() {
 // Rueda común (componentes/rueda): no bloquea y gira siempre, así no parece colgado.
 function mostrarModalProgreso(mensaje, total) {
     window.ruedaTrabajando?.mostrar({
-        servicio: 'ARCA', subservicio: 'Cuenta Tributaria', mensaje, actual: 1, total
+        servicio: 'ARCA', subservicio: 'Consultar Cuenta Tributaria (SCT)', mensaje, actual: 1, total
     });
 }
 

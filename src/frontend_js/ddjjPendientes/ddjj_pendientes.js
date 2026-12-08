@@ -17,10 +17,10 @@ window.inicializarModuloDdjjPendientes = () => {
             texto: 'Consultar DDJJ pendientes',
             preparar: elegidos,
             confirmar: (contribuyentes) => ({
-                title: 'DDJJ pendientes',
+                title: 'Consultar DDJJ pendientes',
                 message: `Se van a consultar las DDJJ pendientes de ${contribuyentes.length} cliente(s):\n\n - ${contribuyentes.map(c => `${c.nombre} (${c.cuit})`).join('\n - ')}`
             }),
-            rueda: { servicio: 'ARCA', subservicio: 'DDJJ pendientes', mensaje: 'Iniciando sesión en AFIP…' },
+            rueda: { servicio: 'ARCA', subservicio: 'Consultar DDJJ pendientes', mensaje: 'Iniciando sesión en AFIP…' },
             ejecutar: procesar
         }]
     });
