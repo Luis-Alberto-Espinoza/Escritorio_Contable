@@ -70,6 +70,9 @@ const ALICUOTAS = [
     { codigo: 9, texto: '5%' },
     { codigo: 8, texto: '2,5%' },
     { codigo: 3, texto: '0%' },
+    // No son tasas, pero van en el mismo select de AFIP (mismos valores que usa Notas de crédito).
+    { codigo: 2, texto: 'Exento' },
+    { codigo: 1, texto: 'No gravado' },
 ];
 const ALICUOTA_DEFECTO = 5;
 

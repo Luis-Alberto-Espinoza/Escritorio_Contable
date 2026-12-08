@@ -3,13 +3,17 @@
 // arma los grupos que entiende el motor de Factura Tipificada
 // (facturaTipificada:generarLote): un grupo por factura, con su cabezal y sus líneas.
 // Lo que falta del grupo (usuario, PDV, empresa, modo prueba) lo agrega la vista.
+// Las columnas obligatorias (ver columnas.js) no tienen valor por defecto: vacías = error.
+// El modelo ya trae el ejemplo con los valores escritos.
 
 const { cuitValido } = require('../../importarLibroIva/service/validarArchivosIva.js');
 const {
     COMPROBANTES, esLetraA, esLetraB, ACTIVIDADES, CONDICIONES_IVA, CONSUMIDOR_FINAL, CONDICIONES_IVA_PARA_B,
-    CONDICIONES_VENTA, CONDICIONES_VENTA_CON_TARJETA, CONDICION_VENTA_DEFECTO, UNIDADES, ALICUOTAS, ALICUOTA_DEFECTO,
+    UNIDADES, ALICUOTAS,
 } = require('./catalogo.js');
-const { HOJA_FACTURAS, HOJA_LINEAS, COLUMNAS_FACTURAS, COLUMNAS_LINEAS, normalizarTitulo } = require('./columnas.js');
+const {
+    HOJA_FACTURAS, HOJA_LINEAS, COLUMNAS_FACTURAS, COLUMNAS_VENTA, columnasLineas, OPCIONAL, normalizarTitulo,
+} = require('./columnas.js');
 
 // ---------- valores de celda ----------
 
@@ -74,17 +78,29 @@ function leerHoja(libro, nombreHoja, columnas, obligatorias) {
     const hoja = libro.worksheets.find(h => normalizarTitulo(h.name) === normalizarTitulo(nombreHoja));
     if (!hoja) return { filas: [], error: `Falta la hoja "${nombreHoja}".` };
 
-    const posicion = {};
-    hoja.getRow(1).eachCell((celda, col) => {
-        const def = columnas.find(c => normalizarTitulo(c.titulo) === normalizarTitulo(valorDe(celda)));
-        if (def) posicion[def.clave] = col;
-    });
+    // Los títulos no siempre están en la fila 1 (el modelo de Facturas trae arriba la
+    // explicación de colores y la fila de grupos): es la primera fila, de las 10 de
+    // arriba, que tiene al menos dos títulos conocidos.
+    const posicionesEn = (n) => {
+        const posicion = {};
+        hoja.getRow(n).eachCell((celda, col) => {
+            const def = columnas.find(c => normalizarTitulo(c.titulo) === normalizarTitulo(valorDe(celda)));
+            if (def) posicion[def.clave] = col;
+        });
+        return posicion;
+    };
+    let filaTitulos = 1;
+    let posicion = posicionesEn(1);
+    for (let n = 1; n <= 10; n++) {
+        const p = posicionesEn(n);
+        if (Object.keys(p).length >= 2) { filaTitulos = n; posicion = p; break; }
+    }
     const faltan = obligatorias.filter(c => !posicion[c]).map(c => `"${columnas.find(x => x.clave === c).titulo}"`);
     if (faltan.length) return { filas: [], error: `Hoja "${nombreHoja}": falta la columna ${faltan.join(', ')}.` };
 
     const filas = [];
     hoja.eachRow((fila, n) => {
-        if (n === 1) return;
+        if (n <= filaTitulos) return;
         const datos = { fila: n };
         let vacia = true;
         for (const { clave } of columnas) {
@@ -99,34 +115,45 @@ function leerHoja(libro, nombreHoja, columnas, obligatorias) {
 
 // ---------- validación ----------
 
-function armarFactura(f, tipoEmisor, hoy, errores) {
+function armarFactura(f, tipoEmisor, errores) {
     const err = (msg) => errores.push(`Facturas, fila ${f.fila}: ${msg}`);
     const antes = errores.length;
 
     const fecha = fechaDe(f.fecha);
-    if (fecha === null) err(`la fecha "${texto(f.fecha)}" no se entiende (usá dd/mm/aaaa).`);
-    const fechaComprobante = fecha || hoy;
+    if (fecha === '') err('falta la fecha.');
+    else if (fecha === null) err(`la fecha "${texto(f.fecha)}" no se entiende (usá dd/mm/aaaa).`);
 
     const comprobantes = COMPROBANTES[tipoEmisor] || [];
-    const comprobante = texto(f.comprobante)
-        ? buscar(comprobantes, texto(f.comprobante), c => c.texto)
-        : comprobantes[0];
-    if (!comprobante) err(`el comprobante "${texto(f.comprobante)}" no se puede emitir (opciones: ${comprobantes.map(c => c.texto).join(', ')}).`);
+    let comprobante = null;
+    if (!texto(f.comprobante)) err('falta el comprobante.');
+    else {
+        comprobante = buscar(comprobantes, texto(f.comprobante), c => c.texto);
+        if (!comprobante) err(`el comprobante "${texto(f.comprobante)}" no se puede emitir (opciones: ${comprobantes.map(c => c.texto).join(', ')}).`);
+    }
 
-    const actividad = texto(f.actividad) ? buscar(ACTIVIDADES, texto(f.actividad)) : 'Servicio';
-    if (!actividad) err(`la actividad "${texto(f.actividad)}" tiene que ser Servicio o Producto.`);
+    let actividad = null;
+    if (!texto(f.actividad)) err('falta la actividad (Servicio o Producto).');
+    else {
+        actividad = buscar(ACTIVIDADES, texto(f.actividad));
+        if (!actividad) err(`la actividad "${texto(f.actividad)}" tiene que ser Servicio o Producto.`);
+    }
 
+    // Desde / Hasta / Vto. pago: obligatorias solo en los servicios. En los productos
+    // AFIP no las pide; si vienen vacías se manda la fecha de la factura.
     const fechasServicio = {};
     for (const [clave, titulo] of [['desde', 'Desde'], ['hasta', 'Hasta'], ['vtoPago', 'Vto. pago']]) {
         const valor = fechaDe(f[clave]);
         if (valor === null) err(`"${titulo}" (${texto(f[clave])}) no se entiende (usá dd/mm/aaaa).`);
-        fechasServicio[clave] = valor || fechaComprobante;
+        else if (valor === '' && actividad === 'Servicio') err(`falta "${titulo}" (los servicios lo piden).`);
+        fechasServicio[clave] = valor || fecha;
     }
 
-    const condicionIva = texto(f.condicionIva)
-        ? buscar(CONDICIONES_IVA, texto(f.condicionIva), c => c.texto)
-        : CONDICIONES_IVA.find(c => c.codigo === CONSUMIDOR_FINAL);
-    if (!condicionIva) err(`la condición IVA "${texto(f.condicionIva)}" no existe.`);
+    let condicionIva = null;
+    if (!texto(f.condicionIva)) err('falta la condición IVA.');
+    else {
+        condicionIva = buscar(CONDICIONES_IVA, texto(f.condicionIva), c => c.texto);
+        if (!condicionIva) err(`la condición IVA "${texto(f.condicionIva)}" no existe.`);
+    }
 
     // Documento: el tipo sale del largo (11 = CUIT, 7 u 8 = DNI). Vacío = consumidor
     // final sin identificar, que solo vale en B/C con Consumidor Final.
@@ -150,14 +177,14 @@ function armarFactura(f, tipoEmisor, hoy, errores) {
         err(`sin N° de doc. el receptor tiene que ser Consumidor Final (dice "${condicionIva.texto}").`);
     }
 
-    const ventas = texto(f.condicionVenta) ? texto(f.condicionVenta).split(';').map(s => s.trim()).filter(Boolean) : [CONDICION_VENTA_DEFECTO];
+    // Condición de venta: una columna por opción, marcada con "x". Al menos una.
     const condicionesVenta = [];
-    for (const v of ventas) {
-        const encontrada = buscar(CONDICIONES_VENTA, v);
-        if (encontrada) condicionesVenta.push(encontrada);
-        else if (buscar(CONDICIONES_VENTA_CON_TARJETA, v)) err(`"${v}" no se puede usar desde Excel (AFIP pide tipo y número de tarjeta); usá "Otros medios de pago electrónico".`);
-        else err(`la condición de venta "${v}" no existe.`);
+    for (const c of COLUMNAS_VENTA) {
+        const marca = texto(f[c.clave]).toLowerCase();
+        if (marca === 'x') condicionesVenta.push(c.venta);
+        else if (marca) err(`en "${c.titulo}" va una x o nada (dice "${texto(f[c.clave])}").`);
     }
+    if (condicionesVenta.length === 0) err(`marcá con x al menos una condición de venta (${COLUMNAS_VENTA.map(c => c.titulo).join(', ')}).`);
 
     if (errores.length > antes) return null;
     return {
@@ -166,7 +193,7 @@ function armarFactura(f, tipoEmisor, hoy, errores) {
             tipoActividad: actividad,
             tipoContribuyente: tipoEmisor,
             tipoComprobante: comprobante.codigo,
-            fechaComprobante,
+            fechaComprobante: fecha,
             fechaDesde: fechasServicio.desde,
             fechaHasta: fechasServicio.hasta,
             fechaVtoPago: fechasServicio.vtoPago,
@@ -197,11 +224,13 @@ function armarLinea(l, tipoEmisor, errores) {
     const descripcion = texto(l.descripcion);
     if (!descripcion) err('falta la descripción.');
 
-    const cantidad = numeroDe(l.cantidad) === '' ? 1 : numeroDe(l.cantidad);
-    if (!(cantidad > 0)) err(`la cantidad "${texto(l.cantidad)}" tiene que ser un número mayor a 0.`);
+    const cantidad = numeroDe(l.cantidad);
+    if (cantidad === '') err('falta la cantidad.');
+    else if (!(cantidad > 0)) err(`la cantidad "${texto(l.cantidad)}" tiene que ser un número mayor a 0.`);
 
-    const unidad = texto(l.unidad) ? buscar(UNIDADES, texto(l.unidad)) : 'unidades';
-    if (!unidad) err(`la unidad "${texto(l.unidad)}" no existe en AFIP.`);
+    const unidad = texto(l.unidad) ? buscar(UNIDADES, texto(l.unidad)) : null;
+    if (!texto(l.unidad)) err('falta la unidad.');
+    else if (!unidad) err(`la unidad "${texto(l.unidad)}" no existe en AFIP.`);
 
     const precio = numeroDe(l.precio);
     if (precio === '') err('falta el precio unitario.');
@@ -210,8 +239,9 @@ function armarLinea(l, tipoEmisor, errores) {
     const linea = { descripcion, unidadMedida: unidad, cantidad, precioUnitario: Math.round(precio * 100) / 100 };
     if (tipoEmisor === 'B') {
         const escrita = alicuotaComoTexto(l.alicuota);
-        const alicuota = escrita ? buscar(ALICUOTAS, escrita, a => a.texto) : ALICUOTAS.find(a => a.codigo === ALICUOTA_DEFECTO);
-        if (!alicuota) err(`la alícuota "${escrita}" no existe (opciones: ${ALICUOTAS.map(a => a.texto).join(', ')}).`);
+        const alicuota = escrita ? buscar(ALICUOTAS, escrita, a => a.texto) : null;
+        if (!escrita) err('falta la alícuota IVA.');
+        else if (!alicuota) err(`la alícuota "${escrita}" no existe (opciones: ${ALICUOTAS.map(a => a.texto).join(', ')}).`);
         else linea.alicuotaIVA = alicuota.codigo;
     }
     return errores.length > antes ? null : linea;
@@ -219,19 +249,22 @@ function armarLinea(l, tipoEmisor, errores) {
 
 /**
  * @param {import('exceljs').Workbook} libro  Excel ya cargado
- * @param {{ tipoEmisor: 'B'|'C', hoy: string }} opciones  hoy = "dd/mm/aaaa" (fecha por defecto)
+ * @param {{ tipoEmisor: 'B'|'C' }} opciones
  * @returns {{ facturas: Array, errores: string[] }}
  *   facturas: [{ numero, fila, comprobante, receptor, lineas, total, grupo }] (grupo = lo que va al motor)
  *   Con algún error, facturas viene igual (para la vista previa) pero no se debe emitir.
  */
-function leerExcelFacturas(libro, { tipoEmisor, hoy }) {
+function leerExcelFacturas(libro, { tipoEmisor }) {
     const errores = [];
     if (tipoEmisor !== 'B' && tipoEmisor !== 'C') {
         return { facturas: [], errores: ['El cliente no tiene tipo de contribuyente (B o C): cargalo en Clientes.'] };
     }
 
-    const hojaF = leerHoja(libro, HOJA_FACTURAS, COLUMNAS_FACTURAS, ['numero', 'documento']);
-    const hojaL = leerHoja(libro, HOJA_LINEAS, COLUMNAS_LINEAS, ['factura', 'descripcion', 'precio']);
+    // Tienen que estar todas las columnas que no son opcionales (las del modelo).
+    const obligatorias = (columnas) => columnas.filter(c => c.requisito !== OPCIONAL).map(c => c.clave);
+    const lineas = columnasLineas(tipoEmisor);
+    const hojaF = leerHoja(libro, HOJA_FACTURAS, COLUMNAS_FACTURAS, obligatorias(COLUMNAS_FACTURAS));
+    const hojaL = leerHoja(libro, HOJA_LINEAS, lineas, obligatorias(lineas));
     for (const h of [hojaF, hojaL]) if (h.error) errores.push(h.error);
     if (errores.length) return { facturas: [], errores };
     if (hojaF.filas.length === 0) return { facturas: [], errores: [`La hoja "${HOJA_FACTURAS}" no tiene facturas.`] };
@@ -248,7 +281,7 @@ function leerExcelFacturas(libro, { tipoEmisor, hoy }) {
             errores.push(`Facturas, fila ${f.fila}: el N° ${numero} está repetido (también en la fila ${porNumero.get(numero).fila}).`);
             continue;
         }
-        porNumero.set(numero, { fila: f.fila, cabezal: armarFactura(f, tipoEmisor, hoy, errores), lineas: [] });
+        porNumero.set(numero, { fila: f.fila, cabezal: armarFactura(f, tipoEmisor, errores), lineas: [] });
     }
 
     for (const l of hojaL.filas) {
