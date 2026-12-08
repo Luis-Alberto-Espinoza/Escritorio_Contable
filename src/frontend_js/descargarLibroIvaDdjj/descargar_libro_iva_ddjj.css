@@ -1,0 +1,103 @@
+/* Descargar Libro IVA y DDJJ — colores del tema AFIP (tema_afip.css: --v-*) */
+
+.dli-header { margin-bottom: 16px; }
+.dli-subtitulo { color: var(--v-texto-2); margin-top: 4px; }
+
+.dli-seccion {
+    background: var(--v-panel);
+    border: 1px solid var(--v-borde);
+    border-radius: var(--radio-sm);
+    padding: 12px 16px;
+    margin-bottom: 12px;
+}
+.dli-seccion-titulo { font-weight: 600; margin-bottom: 8px; }
+.dli-contador { font-weight: normal; color: var(--v-texto-2); }
+
+/* "Para todos" (criterio general) en su recuadro, separado de la tabla "Por cliente" */
+.dli-general {
+    background: var(--v-panel-2);
+    border: 1px solid var(--v-borde);
+    border-radius: var(--radio-sm);
+    padding: 8px 12px 2px;
+}
+.dli-subtitulo-bloque {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--v-texto-2);
+    margin-bottom: 6px;
+}
+.dli-por-cliente { margin-top: 18px; }
+
+.dli-renglon {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    align-items: flex-end;
+    margin-bottom: 10px;
+}
+.dli-campo { display: flex; flex-direction: column; gap: 4px; }
+.dli-campo label { font-size: 13px; }
+/* Los márgenes globales de label/input separan el nombre de su campo: queda solo el gap */
+#descargarLibroIvaDdjjDiv .dli-campo label,
+#descargarLibroIvaDdjjDiv .dli-campo input { margin: 0; }
+
+/* En la app los input heredan ~21px: fijar tamaño (guía §3.7) */
+#descargarLibroIvaDdjjDiv .dli-input {
+    font-size: 14px;
+    padding: 6px 8px;
+    border-radius: var(--radio-sm);
+    border: 1px solid var(--v-borde);
+    background: var(--v-panel-2);
+    color: var(--v-texto);
+}
+#descargarLibroIvaDdjjDiv input.dli-periodo,
+#descargarLibroIvaDdjjDiv .dli-periodo + input { width: 100px; cursor: pointer; }
+
+.dli-tabla { width: 100%; border-collapse: collapse; color: var(--v-texto); }
+/* La tabla hereda la letra grande de la app: fijarla (con el id de la vista, para ganarle al tema) */
+#descargarLibroIvaDdjjDiv .dli-tabla td { font-size: 14px; }
+#descargarLibroIvaDdjjDiv .dli-tabla th { font-size: 13px; }
+.dli-tabla th, .dli-tabla td {
+    text-align: left;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--v-borde);
+}
+.dli-tabla th { background: var(--v-panel-2); }
+.dli-tabla td.dli-centro, .dli-tabla th:nth-child(n+4) { text-align: center; }
+.dli-tabla td.dli-centro .ui-switch { justify-content: center; }
+.dli-tabla tr.dli-fila-error td { background: var(--v-error-bg); }
+
+.dli-error { color: var(--v-txt-error); background: var(--v-error-bg); padding: 6px 10px; border-radius: var(--radio-sm); margin: 8px 0 0; }
+
+/* Resultados (mismos colores que DDJJ descargas) */
+.dli-cliente { margin-bottom: 10px; }
+.dli-resultado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    border-radius: var(--radio-sm);
+    overflow-wrap: anywhere;
+}
+.dli-resultado-texto { flex: 1; min-width: 0; }
+.dli-resultado-procesando { background: var(--v-info-bg);  color: var(--v-txt-info); }
+.dli-resultado-exito      { background: var(--v-ok-bg);    color: var(--v-txt-ok); }
+.dli-resultado-sinDatos   { background: var(--v-panel-2);  color: var(--v-texto); }
+.dli-resultado-parcial    { background: var(--v-warn-bg);  color: var(--v-txt-warn); }
+.dli-resultado-error      { background: var(--v-error-bg); color: var(--v-txt-error); }
+.dli-resultado-cancelado  { background: var(--v-warn-bg);  color: var(--v-txt-warn); }
+.dli-resultado-fin        { background: var(--v-panel-2);  color: var(--v-texto); }
+.dli-resultado .ar-acciones { flex-shrink: 0; }
+
+.dli-plegable > summary { cursor: pointer; padding: 4px 10px; color: var(--v-texto-2); }
+.dli-plegable .ar-bloque { margin: 4px 10px; }
+.dli-fallas { margin: 4px 10px 4px 30px; color: var(--v-txt-error); }
+
+/* Dentro del recuadro "Para todos" el fondo es panel-2: los inputs van con el fondo del panel para que se distingan */
+#descargarLibroIvaDdjjDiv .dli-general .dli-input { background: var(--v-panel); }
+
+/* "Excel del libro" sin Libro IVA: apagado a la vista */
+#descargarLibroIvaDdjjDiv .ui-switch input:disabled { opacity: 0.35; cursor: not-allowed; }

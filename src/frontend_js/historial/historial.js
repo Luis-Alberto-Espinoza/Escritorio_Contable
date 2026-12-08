@@ -20,6 +20,7 @@
         datosRegistrales: 'Datos registrales',
         ddjjPendientes: 'DDJJ pendientes',
         ddjjDescargas: 'DDJJ descargas',
+        descargarLibroIvaDdjj: 'Descargar Libro IVA y DDJJ de IVA',
         importarLibroIva: 'Portal IVA'
     };
 

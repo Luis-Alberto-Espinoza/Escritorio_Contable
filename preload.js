@@ -128,6 +128,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
         onUpdate: (callback) => ipcRenderer.on('ddjjDescargas:update', (_event, datos) => callback(datos))
     },
 
+    // APIs para Descargar Libro IVA y DDJJ (Portal IVA: Libro IVA y DDJJ de IVA presentados, lote)
+    descargarLibroIvaDdjj: {
+        procesar: (datos) => ipcRenderer.invoke('descargarLibroIvaDdjj:procesar', datos),
+        onUpdate: (callback) => ipcRenderer.on('descargarLibroIvaDdjj:update', (_event, datos) => callback(datos))
+    },
+
     // APIs para Importar Libro IVA (Portal IVA → importar Ventas y Compras desde ARCA + Excel, lote)
     importarLibroIva: {
         procesar: (datos) => ipcRenderer.invoke('importarLibroIva:procesar', datos),

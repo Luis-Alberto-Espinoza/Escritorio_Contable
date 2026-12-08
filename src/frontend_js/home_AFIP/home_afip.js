@@ -90,6 +90,13 @@ function inicializarHomeAfip() {
             document.dispatchEvent(new CustomEvent('cargarModuloImportarLibroIva'));
         });
     }
+
+    const btnDescargarLibroIvaDdjj = document.getElementById('btnDescargarLibroIvaDdjj');
+    if (btnDescargarLibroIvaDdjj) {
+        btnDescargarLibroIvaDdjj.addEventListener('click', () => {
+            document.dispatchEvent(new CustomEvent('cargarModuloDescargarLibroIvaDdjj'));
+        });
+    }
 }
 
 /**

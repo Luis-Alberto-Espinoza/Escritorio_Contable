@@ -50,7 +50,7 @@ function mostrarSoloModulo(idMostrar) {
     });
 
     // Ocultar módulos secundarios (que no están en MODULOS_PRINCIPALES)
-    ['portadaDiv', 'generarVEPDiv', 'facturacionDiv', 'facturaTipificadaDiv', 'facturaExcelDiv', 'mercadoPagoDiv', 'planesDePagoDiv', 'datosRegistralesDiv', 'ddjjPendientesDiv', 'ddjjDescargasDiv', 'importarLibroIvaDiv', 'cuentaTributariaDiv', 'consultaComprobantesDiv', 'declaracionJuradaDiv', 'historialDiv', 'plantillasExcelDiv'].forEach(id => {
+    ['portadaDiv', 'generarVEPDiv', 'facturacionDiv', 'facturaTipificadaDiv', 'facturaExcelDiv', 'mercadoPagoDiv', 'planesDePagoDiv', 'datosRegistralesDiv', 'ddjjPendientesDiv', 'ddjjDescargasDiv', 'descargarLibroIvaDdjjDiv', 'importarLibroIvaDiv', 'cuentaTributariaDiv', 'consultaComprobantesDiv', 'declaracionJuradaDiv', 'historialDiv', 'plantillasExcelDiv'].forEach(id => {
         const elemento = document.getElementById(id);
         if (elemento) elemento.classList.add('contenido-oculto');
     });
@@ -96,6 +96,7 @@ const REGISTRO_VISTAS = {
     datosRegistrales: { modulo: 'datosRegistralesDiv', cargar: cargarModuloDatosRegistrales },
     ddjjPendientes: { modulo: 'ddjjPendientesDiv', cargar: cargarModuloDdjjPendientes },
     ddjjDescargas: { modulo: 'ddjjDescargasDiv', cargar: cargarModuloDdjjDescargas },
+    descargarLibroIvaDdjj: { modulo: 'descargarLibroIvaDdjjDiv', cargar: cargarModuloDescargarLibroIvaDdjj },
     importarLibroIva: { modulo: 'importarLibroIvaDiv', cargar: cargarModuloImportarLibroIva },
     cuentaTributaria: { modulo: 'cuentaTributariaDiv', cargar: cargarModuloCuentaTributaria },
     consultaComprobantes: { modulo: 'consultaComprobantesDiv', cargar: cargarModuloConsultaComprobantes },
@@ -178,6 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('cargarModuloDdjjPendientes', () => navegarVista('ddjjPendientes'));
     document.addEventListener('cargarModuloDdjjDescargas', () => navegarVista('ddjjDescargas'));
+    document.addEventListener('cargarModuloDescargarLibroIvaDdjj', () => navegarVista('descargarLibroIvaDdjj'));
 
     document.addEventListener('cargarModuloImportarLibroIva', () => navegarVista('importarLibroIva'));
 });
@@ -1064,6 +1066,53 @@ async function cargarModuloDdjjDescargas() {
     } catch (error) {
         console.error('Error cargando módulo DDJJ descargas:', error);
         div.innerHTML = '<div style="color:red;">Error cargando el módulo de DDJJ descargas.</div>';
+    }
+}
+
+/**
+ * Carga el módulo de Descargar Libro IVA y DDJJ (selector de contribuyentes embebido).
+ * Mismo patrón que DDJJ descargas (SelectorUsuarios + HTML/CSS/JS del módulo) + calendario.
+ */
+async function cargarModuloDescargarLibroIvaDdjj() {
+    mostrarSoloModulo('descargarLibroIvaDdjjDiv');
+    const div = document.getElementById('descargarLibroIvaDdjjDiv');
+    if (!div) return;
+    div.innerHTML = '';
+
+    const agregarCss = (href) => {
+        if (document.head.querySelector(`link[href="${href}"]`)) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        document.head.appendChild(link);
+    };
+    const cargarScript = (src, { recargar = false } = {}) => new Promise((resolve, reject) => {
+        const viejo = document.head.querySelector(`script[src="${src}"]`);
+        if (viejo && !recargar) { resolve(); return; }
+        if (viejo) viejo.remove();
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error(`Error al cargar ${src}`));
+        document.head.appendChild(script);
+    });
+
+    try {
+        agregarCss('../componentes/selectorUsuarios/selectorUsuarios.css');
+        agregarCss('../descargarLibroIvaDdjj/descargar_libro_iva_ddjj.css');
+
+        const response = await fetch('../descargarLibroIvaDdjj/descargar_libro_iva_ddjj.html');
+        if (!response.ok) throw new Error('Error al cargar descargar_libro_iva_ddjj.html');
+        div.innerHTML = await response.text();
+
+        if (typeof SelectorUsuarios === 'undefined') {
+            await cargarScript('../componentes/selectorUsuarios/selectorUsuarios.js');
+        }
+        await cargarScript('../descargarLibroIvaDdjj/descargar_libro_iva_ddjj.js', { recargar: true });
+        if (window.inicializarModuloDescargarLibroIvaDdjj) window.inicializarModuloDescargarLibroIvaDdjj();
+    } catch (error) {
+        console.error('Error cargando módulo Descargar Libro IVA y DDJJ:', error);
+        div.innerHTML = '<div style="color:red;">Error cargando el módulo de Descargar Libro IVA y DDJJ.</div>';
     }
 }
 

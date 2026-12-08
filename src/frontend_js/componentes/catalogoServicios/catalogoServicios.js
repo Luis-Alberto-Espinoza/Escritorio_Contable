@@ -38,6 +38,7 @@
         { id: 'ddjjPendientes', label: 'DDJJ pendientes', grupo: 'AFIP', accion: { vista: 'ddjjPendientes' }, claves: ['seti', 'presentacion', 'declaraciones'] },
         { id: 'ddjjDescargas', label: 'DDJJ descargas', grupo: 'AFIP', accion: { vista: 'ddjjDescargas' }, claves: ['ddjj presentadas', 'acuse', 'rectificativa', 'f5111', 'descargar'] },
         { id: 'importarLibroIva', label: 'Portal IVA', grupo: 'AFIP', accion: { vista: 'importarLibroIva' }, claves: ['importar libro iva', 'ventas', 'compras'] },
+        { id: 'descargarLibroIvaDdjj', label: 'Descargar Libro IVA y DDJJ de IVA', grupo: 'AFIP', accion: { vista: 'descargarLibroIvaDdjj' }, claves: ['libro iva presentado', 'ddjj iva', 'acuse', 'f2051', 'f2083', 'descargar'] },
 
         // ===== ATM =====
         { id: 'inicioAtm', label: 'Inicio ATM', grupo: 'ATM', accion: { vista: 'atm' }, claves: ['mendoza', 'rentas', 'inicio'] },

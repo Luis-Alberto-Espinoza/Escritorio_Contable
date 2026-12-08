@@ -1,0 +1,47 @@
+<div class="dli-container">
+    <div class="dli-header">
+        <h2>Descargar Libro IVA y DDJJ de IVA</h2>
+        <p class="dli-subtitulo">Baja de Portal IVA, por cada presentación del rango de períodos que elijas (también las rectificativas): del Libro IVA, el acuse y la vista previa (y si querés, un Excel con los comprobantes y el control de totales); de la Declaración Jurada de IVA, el acuse y el formulario. Quedan en la carpeta archivos_afip de cada cliente.</p>
+    </div>
+
+    <!-- Clientes (SelectorUsuarios, modelo plano) -->
+    <div id="selector-contribuyentes-dli"></div>
+
+    <!-- Qué bajar: recuadro "Para todos" (criterio general) + tabla "Por cliente". Oculto hasta elegir clientes. -->
+    <div id="dli-opciones" class="dli-seccion" style="display:none">
+        <div class="dli-seccion-titulo">Qué bajar</div>
+        <div class="dli-general">
+        <div class="dli-subtitulo-bloque">Para todos</div>
+        <div class="dli-renglon">
+            <div class="dli-campo">
+                <label for="dli-desde">Desde</label>
+                <input id="dli-desde" class="dli-input dli-periodo" type="text" placeholder="mm/aaaa" />
+            </div>
+            <div class="dli-campo">
+                <label for="dli-hasta">Hasta</label>
+                <input id="dli-hasta" class="dli-input dli-periodo" type="text" placeholder="mm/aaaa" />
+            </div>
+            <label class="ui-switch"><input type="checkbox" id="dli-libro" checked> Libro IVA</label>
+            <label class="ui-switch" title="Además de los PDF del Libro IVA: un Excel con Resumen, Compras, Ventas y Control."><input type="checkbox" id="dli-excel" checked> Excel del libro</label>
+            <label class="ui-switch"><input type="checkbox" id="dli-ddjj" checked> Declaración Jurada</label>
+            <label class="ui-switch" title="Copia el criterio general a todos los clientes. Si cambiás un cliente a mano, se destilda."><input type="checkbox" id="dli-todos" checked> Aplicar a todos</label>
+        </div>
+        </div>
+
+        <div class="dli-subtitulo-bloque dli-por-cliente">Por cliente</div>
+        <table id="dli-tabla" class="dli-tabla">
+            <thead><tr><th>Cliente</th><th>Desde</th><th>Hasta</th><th>Libro IVA</th><th>Excel</th><th>DDJJ</th></tr></thead>
+            <tbody></tbody>
+        </table>
+        <p id="dli-error" class="dli-error" style="display:none"></p>
+    </div>
+
+    <!-- Resultados arriba del lanzador (guía §3.5.7) -->
+    <div id="resultadosDli" class="dli-seccion" style="display:none">
+        <div class="dli-seccion-titulo">Resultados <span id="contadorDli" class="dli-contador"></span></div>
+        <div id="resultadosContenidoDli"></div>
+    </div>
+
+    <!-- Mostrar navegador + Descargar/Cancelar: lo llena componentes/lanzadorAutomatizacion -->
+    <div id="lanzadorDli"></div>
+</div>

@@ -29,6 +29,7 @@
 #datosRegistralesDiv          { --vista-tono: var(--tono-datos-registrales); }
 #ddjjPendientesDiv            { --vista-tono: var(--tono-ddjj-pendientes); }
 #ddjjDescargasDiv             { --vista-tono: var(--tono-ddjj-descargas); }
+#descargarLibroIvaDdjjDiv        { --vista-tono: var(--tono-descargar-libro-iva-ddjj); }
 #importarLibroIvaDiv          { --vista-tono: var(--tono-importar-libro-iva); }
 
 /* ===== 2. Superficies y textos derivados del tono =====
@@ -36,7 +37,7 @@
    (lanzador, diálogo de clave) que traen su propio --vista-tono. */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) {
     --v-panel:    color-mix(in srgb, var(--vista-tono), black 18%);  /* lo que era blanco */
     --v-panel-2:  color-mix(in srgb, var(--vista-tono), black 32%);  /* lo que era gris claro */
     --v-input:    color-mix(in srgb, var(--vista-tono), black 45%);  /* cajas de texto */
@@ -60,7 +61,7 @@
 /* ===== 3. El marco de cada vista: su tono, mismo ancho en todas ===== */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv) {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv) {
     background: var(--vista-tono);
     border-radius: var(--radio);
     box-shadow: var(--sombra);
@@ -90,6 +91,7 @@
 #datosRegistralesDiv .dr-container,
 #ddjjPendientesDiv .dp-container,
 #ddjjDescargasDiv .dd-container,
+#descargarLibroIvaDdjjDiv .dli-container,
 #importarLibroIvaDiv .il-container,
 #facturaTipificadaDiv .factura-tipificada-container,
 #mercadoPagoDiv .inicio-container {
@@ -104,19 +106,19 @@
 /* ===== 4. Textos genéricos (títulos, etiquetas) ===== */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) :is(h1, h2, h3, h4, h5, h6, label, legend, th) {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) :is(h1, h2, h3, h4, h5, h6, label, legend, th) {
     color: var(--v-texto);
 }
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) :is(.text-muted, .text-secondary, small) {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) :is(.text-muted, .text-secondary, small) {
     color: var(--v-texto-2) !important;
 }
 
 /* ===== 5. Cajas de texto y desplegables: oscuras con letra blanca ===== */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista)
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista)
     :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]),
         select, textarea, .form-control, .form-select) {
     background-color: var(--v-input);
@@ -128,7 +130,7 @@
    del navegador). Aro amarillo (--c-acento de tokens.css), igual en todo AFIP. */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista)
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista)
     :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]),
         select, textarea, .form-control, .form-select):focus {
     outline: none;
@@ -137,39 +139,39 @@
 }
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) :is(input, textarea)::placeholder {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) :is(input, textarea)::placeholder {
     color: rgba(255, 255, 255, 0.55);
 }
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) :is(input, select, textarea):disabled {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) :is(input, select, textarea):disabled {
     opacity: 0.6;
 }
 /* Las opciones de un <select> abierto también: si no, lista blanca con letra blanca */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) option {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) option {
     background-color: var(--v-input);
     color: var(--v-texto);
 }
 /* El ícono del calendario de los input date viene negro: lo invertimos */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) input::-webkit-calendar-picker-indicator {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) input::-webkit-calendar-picker-indicator {
     filter: invert(1);
 }
 
 /* ===== 6. Piezas de Bootstrap que traen blanco de fábrica ===== */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) :is(.card, .list-group-item, .bg-white, .bg-light, .modal-content) {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) :is(.card, .list-group-item, .bg-white, .bg-light, .modal-content) {
     background-color: var(--v-panel) !important;
     color: var(--v-texto);
     border-color: var(--v-borde);
 }
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) .table {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) .table {
     --bs-table-bg: transparent;
     --bs-table-color: var(--v-texto);
     --bs-table-striped-bg: rgba(0, 0, 0, 0.15);
@@ -218,7 +220,7 @@ html {
 /* ===== 10. Botones y acentos azules de la paleta vieja → tono del servicio ===== */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv) {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv) {
     --v-acento: color-mix(in srgb, var(--vista-tono), white 45%);   /* barritas y subrayados */
 }
 :is(#facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv) .btn-principal {
@@ -235,14 +237,14 @@ html {
    solo sube con sombra como el resto de los .ui-btn. */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv) .ui-btn--ghost {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv) .ui-btn--ghost {
     background: color-mix(in srgb, var(--vista-tono), white 18%);
     border: 1px solid var(--v-borde);
     color: var(--v-texto);
 }
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv) .ui-btn--ghost:hover:not(:disabled) {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv) .ui-btn--ghost:hover:not(:disabled) {
     background: color-mix(in srgb, var(--vista-tono), white 18%);
 }
 :is(#facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv) .usuario-seleccionado-factura {
@@ -324,18 +326,18 @@ html {
    y conserva su switch. */
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) .ui-switch {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) .ui-switch {
     color: var(--v-texto-2);
 }
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) .ui-switch input {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) .ui-switch input {
     background: var(--v-input);
     box-shadow: inset 0 0 0 1px var(--v-borde);
 }
 :is(#homeAfipDiv, #facturacionDiv, #facturaTipificadaDiv, #facturaExcelDiv, #mercadoPagoDiv, #generarVEPDiv,
     #cuentaTributariaDiv, #consultaComprobantesDiv, #declaracionJuradaDiv,
-    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #importarLibroIvaDiv, .tema-vista) .ui-switch input:checked {
+    #planesDePagoDiv, #datosRegistralesDiv, #ddjjPendientesDiv, #ddjjDescargasDiv, #descargarLibroIvaDdjjDiv, #importarLibroIvaDiv, .tema-vista) .ui-switch input:checked {
     background: #43e97b;
     box-shadow: none;
 }
