@@ -37,6 +37,7 @@ const setupDatosRegistralesHandlers = require('../afip/datosRegistrales/handlers
 const setupDdjjPendientesHandlers = require('../afip/ddjjPendientes/handlers.js');
 const setupDdjjDescargasHandlers = require('../afip/ddjjDescargas/handlers.js');
 const setupDescargarLibroIvaDdjjHandlers = require('../afip/descargarLibroIvaDdjj/handlers.js');
+const setupConsultaVepsHandlers = require('../afip/consultaVeps/handlers.js');
 const setupImportarLibroIvaHandlers = require('../afip/importarLibroIva/handlers.js');
 
 // Importar handlers de ATM por servicio
@@ -354,6 +355,7 @@ app.whenReady().then(async () => {
         setupDdjjPendientesHandlers(ipcMain, mainWindow, app);
         setupDdjjDescargasHandlers(ipcMain, mainWindow, app);
         setupDescargarLibroIvaDdjjHandlers(ipcMain, mainWindow, app);
+        setupConsultaVepsHandlers(ipcMain, mainWindow, app);
         setupImportarLibroIvaHandlers(ipcMain, mainWindow, app);
 
         // Handlers de ATM por servicio

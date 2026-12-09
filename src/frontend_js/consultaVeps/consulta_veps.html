@@ -1,0 +1,57 @@
+<div class="cv-container">
+    <div class="cv-header">
+        <h2>Descargar VEP (Consulta de VEP)</h2>
+        <p class="cv-subtitulo">Baja de "Presentación de DDJJ y Pagos" el PDF de cada VEP del cliente (y de cada subVEP de los consolidados), más un Excel resumen (con PDF apagado, sale solo el Excel). Quedan en la carpeta archivos_afip de cada cliente. El rango es de período fiscal (el de la obligación: "SIJPDJ02/26" es 02/2026); un consolidado entra si alguno de sus subVEPs es del rango.</p>
+    </div>
+
+    <!-- Clientes (SelectorUsuarios, modelo plano) -->
+    <div id="selector-contribuyentes-cv"></div>
+
+    <!-- Qué bajar: recuadro "Para todos" (criterio general) + tabla "Por cliente". Oculto hasta elegir clientes. -->
+    <div id="cv-opciones" class="cv-seccion" style="display:none">
+        <div class="cv-seccion-titulo">Qué bajar</div>
+        <!-- "Para todos": recuadro aparte (como Libro IVA), con las MISMAS columnas que la tabla de abajo para que todo quede alineado -->
+        <div class="cv-general">
+        <table class="cv-tabla cv-tabla-general">
+            <colgroup><col class="cv-c-cliente"><col class="cv-c-periodo"><col class="cv-c-periodo"><col class="cv-c-sw"><col class="cv-c-sw-ancho"><col class="cv-c-sw"><col class="cv-c-sw-chico"><col class="cv-c-sw-chico"></colgroup>
+            <thead>
+                <tr class="cv-tabla-grupos"><th colspan="3" class="cv-titulo-general">Para todos</th><th colspan="3" class="cv-col-vep-ini">Qué VEP</th><th colspan="2" class="cv-col-archivos cv-col-archivos-ini">Qué archivos</th></tr>
+                <tr><th>Aplicar a todos</th><th><label for="cv-desde">Desde</label></th><th><label for="cv-hasta">Hasta</label></th><th class="cv-col-vep-ini">Pagados</th><th>Pendientes</th><th>Expirados</th><th class="cv-col-archivos cv-col-archivos-ini">PDF</th><th class="cv-col-archivos">Excel</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><label class="ui-switch" title="Copia el criterio general a todos los clientes. Si cambiás un cliente a mano, se destilda."><input type="checkbox" id="cv-todos" checked aria-label="Aplicar a todos"></label></td>
+                    <td><input id="cv-desde" class="cv-input cv-periodo" type="text" placeholder="mm/aaaa" /></td>
+                    <td><input id="cv-hasta" class="cv-input cv-periodo" type="text" placeholder="mm/aaaa" /></td>
+                    <td class="cv-centro cv-col-vep-ini"><label class="ui-switch" title="Los del período fiscal del rango."><input type="checkbox" id="cv-pagados" checked aria-label="pagados para todos"></label></td>
+                    <td class="cv-centro"><label class="ui-switch" title="Los del período fiscal del rango."><input type="checkbox" id="cv-pendientes" checked aria-label="pendientes para todos"></label></td>
+                    <td class="cv-centro"><label class="ui-switch" title="Los del período fiscal del rango."><input type="checkbox" id="cv-expirados" checked aria-label="expirados para todos"></label></td>
+                    <td class="cv-centro cv-col-archivos cv-col-archivos-ini"><label class="ui-switch" title="El PDF de cada VEP y de cada subVEP. Apagado, no se baja ningún PDF."><input type="checkbox" id="cv-pdf" checked aria-label="pdf para todos"></label></td>
+                    <td class="cv-centro cv-col-archivos"><label class="ui-switch" title="Un Excel resumen con todos los VEP del rango (los subVEPs debajo de su consolidado)."><input type="checkbox" id="cv-excel" checked aria-label="excel para todos"></label></td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+
+        <div class="cv-general cv-por-cliente">
+        <table id="cv-tabla" class="cv-tabla">
+            <colgroup><col class="cv-c-cliente"><col class="cv-c-periodo"><col class="cv-c-periodo"><col class="cv-c-sw"><col class="cv-c-sw-ancho"><col class="cv-c-sw"><col class="cv-c-sw-chico"><col class="cv-c-sw-chico"></colgroup>
+            <thead>
+                <tr class="cv-tabla-grupos"><th colspan="3" class="cv-titulo-general">Por cliente</th><th colspan="3" class="cv-col-vep-ini">Qué VEP</th><th colspan="2" class="cv-col-archivos cv-col-archivos-ini">Qué archivos</th></tr>
+                <tr><th>Cliente</th><th>Desde</th><th>Hasta</th><th class="cv-col-vep-ini">Pagados</th><th>Pendientes</th><th>Expirados</th><th class="cv-col-archivos cv-col-archivos-ini">PDF</th><th class="cv-col-archivos">Excel</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        </div>
+        <p id="cv-error" class="cv-error" style="display:none"></p>
+    </div>
+
+    <!-- Resultados arriba del lanzador (guía §3.5.7) -->
+    <div id="resultadosCv" class="cv-seccion" style="display:none">
+        <div class="cv-seccion-titulo">Resultados <span id="contadorCv" class="cv-contador"></span></div>
+        <div id="resultadosContenidoCv"></div>
+    </div>
+
+    <!-- Mostrar navegador + Descargar/Cancelar: lo llena componentes/lanzadorAutomatizacion -->
+    <div id="lanzadorCv"></div>
+</div>

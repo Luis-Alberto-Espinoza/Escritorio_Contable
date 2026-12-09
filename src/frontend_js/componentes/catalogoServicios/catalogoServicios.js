@@ -39,6 +39,7 @@
         { id: 'ddjjDescargas', label: 'Descargar DDJJ presentadas (cualquier formulario)', grupo: 'AFIP', accion: { vista: 'ddjjDescargas' }, claves: ['ddjj', 'declaracion jurada', 'dj', 'presentadas', 'acuse', 'rectificativa', 'formulario', 'f5111', 'descargar'] },
         { id: 'importarLibroIva', label: 'Importar Libro IVA (Portal IVA)', grupo: 'AFIP', accion: { vista: 'importarLibroIva' }, claves: ['iva', 'libro iva', 'portal iva', 'importar', 'ventas', 'compras'] },
         { id: 'descargarLibroIvaDdjj', label: 'Descargar Libro IVA y DDJJ de IVA (Portal IVA)', grupo: 'AFIP', accion: { vista: 'descargarLibroIvaDdjj' }, claves: ['iva', 'libro iva', 'portal iva', 'ddjj', 'declaracion jurada', 'dj', 'acuse', 'f2051', 'f2083', 'descargar'] },
+        { id: 'consultaVeps', label: 'Descargar VEP (Consulta de VEP)', grupo: 'AFIP', accion: { vista: 'consultaVeps' }, claves: ['vep', 'volante', 'pago', 'pagos', 'pagado', 'expirado', 'pendiente', 'seti', 'consolidado', 'ticket', 'descargar'] },
 
         // ===== ATM =====
         { id: 'inicioAtm', label: 'Inicio ATM', grupo: 'ATM', accion: { vista: 'atm' }, claves: ['mendoza', 'rentas', 'inicio'] },

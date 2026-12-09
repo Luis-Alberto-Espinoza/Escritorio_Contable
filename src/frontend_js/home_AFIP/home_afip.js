@@ -97,6 +97,13 @@ function inicializarHomeAfip() {
             document.dispatchEvent(new CustomEvent('cargarModuloDescargarLibroIvaDdjj'));
         });
     }
+
+    const btnConsultaVeps = document.getElementById('btnConsultaVeps');
+    if (btnConsultaVeps) {
+        btnConsultaVeps.addEventListener('click', () => {
+            document.dispatchEvent(new CustomEvent('cargarModuloConsultaVeps'));
+        });
+    }
 }
 
 /**

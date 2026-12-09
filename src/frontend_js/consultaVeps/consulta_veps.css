@@ -1,0 +1,114 @@
+/* Descargar VEP — colores del tema AFIP (tema_afip.css: --v-*) */
+
+.cv-header { margin-bottom: 16px; }
+.cv-subtitulo { color: var(--v-texto-2); margin-top: 4px; }
+
+.cv-seccion {
+    background: var(--v-panel);
+    border: 1px solid var(--v-borde);
+    border-radius: var(--radio-sm);
+    padding: 12px 16px;
+    margin-bottom: 12px;
+}
+.cv-seccion-titulo { font-weight: 600; margin-bottom: 8px; }
+.cv-contador { font-weight: normal; color: var(--v-texto-2); }
+
+/* "Para todos" (criterio general) en su recuadro, separado de la tabla "Por cliente" */
+.cv-general {
+    background: var(--v-panel-2);
+    border: 1px solid var(--v-borde);
+    border-radius: var(--radio-sm);
+    overflow: hidden;
+}
+/* Separación entre el selector de clientes y "Qué bajar" */
+#consultaVepsDiv #cv-opciones { margin-top: 16px; }
+
+/* Las dos tablas ("Para todos" y "Por cliente") con los mismos anchos de columna: quedan alineadas */
+.cv-tabla { table-layout: fixed; }
+.cv-c-cliente { width: 24%; }
+.cv-c-periodo { width: 13%; }
+.cv-c-sw { width: 10%; }
+.cv-c-sw-ancho { width: 12%; }
+.cv-c-sw-chico { width: 9%; }
+#consultaVepsDiv .cv-tabla input.cv-periodo,
+#consultaVepsDiv .cv-tabla .cv-periodo + input { width: 100%; max-width: 100px; box-sizing: border-box; }
+#consultaVepsDiv .cv-tabla-general label { margin: 0; }
+.cv-general tbody tr:last-child td { border-bottom: none; }
+.cv-tabla-grupos th.cv-titulo-general { text-align: left; }
+.cv-subtitulo-bloque {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--v-texto-2);
+    margin-bottom: 6px;
+}
+.cv-por-cliente { margin-top: 18px; }
+
+/* En la app los input heredan ~21px: fijar tamaño (guía §3.7) */
+#consultaVepsDiv .cv-input {
+    font-size: 14px;
+    padding: 6px 8px;
+    border-radius: var(--radio-sm);
+    border: 1px solid var(--v-borde);
+    background: var(--v-panel-2);
+    color: var(--v-texto);
+}
+#consultaVepsDiv input.cv-periodo,
+#consultaVepsDiv .cv-periodo + input { width: 100px; cursor: pointer; }
+
+.cv-tabla { width: 100%; border-collapse: collapse; color: var(--v-texto); }
+/* La tabla hereda la letra grande de la app: fijarla (con el id de la vista, para ganarle al tema) */
+#consultaVepsDiv .cv-tabla td { font-size: 14px; }
+#consultaVepsDiv .cv-tabla th { font-size: 13px; }
+.cv-tabla th, .cv-tabla td {
+    text-align: left;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--v-borde);
+}
+.cv-tabla th { background: var(--v-panel-2); }
+.cv-tabla td.cv-centro, .cv-tabla th:nth-child(n+4), .cv-tabla-grupos th { text-align: center; }
+
+/* Dos grupos separados: "Qué VEP" (categorías) y "Qué archivos" (PDF/Excel), con línea
+   vertical donde empieza cada uno y un fondo más claro para los archivos. */
+#consultaVepsDiv { --cv-archivos-bg: color-mix(in srgb, var(--vista-tono), black 6%); }
+.cv-tabla-grupos th { white-space: nowrap; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--v-texto-2); border-bottom: none; }
+.cv-tabla .cv-col-vep-ini, .cv-tabla .cv-col-archivos-ini { border-left: 2px solid var(--v-borde); }
+.cv-tabla td.cv-col-archivos, .cv-tabla th.cv-col-archivos { background: var(--cv-archivos-bg); }
+.cv-tabla td.cv-centro .ui-switch { justify-content: center; }
+.cv-tabla tr.cv-fila-error td { background: var(--v-error-bg); }
+
+.cv-error { color: var(--v-txt-error); background: var(--v-error-bg); padding: 6px 10px; border-radius: var(--radio-sm); margin: 8px 0 0; }
+
+/* Resultados (mismos colores que DDJJ descargas) */
+.cv-cliente { margin-bottom: 10px; }
+.cv-resultado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    border-radius: var(--radio-sm);
+    overflow-wrap: anywhere;
+}
+.cv-resultado-texto { flex: 1; min-width: 0; }
+.cv-resultado-procesando { background: var(--v-info-bg);  color: var(--v-txt-info); }
+.cv-resultado-exito      { background: var(--v-ok-bg);    color: var(--v-txt-ok); }
+.cv-resultado-sinDatos   { background: var(--v-panel-2);  color: var(--v-texto); }
+.cv-resultado-parcial    { background: var(--v-warn-bg);  color: var(--v-txt-warn); }
+.cv-resultado-error      { background: var(--v-error-bg); color: var(--v-txt-error); }
+.cv-resultado-cancelado  { background: var(--v-warn-bg);  color: var(--v-txt-warn); }
+.cv-resultado-fin        { background: var(--v-panel-2);  color: var(--v-texto); }
+.cv-resultado .ar-acciones { flex-shrink: 0; }
+
+.cv-plegable > summary { cursor: pointer; padding: 4px 10px; color: var(--v-texto-2); }
+.cv-plegable .ar-bloque { margin: 4px 10px; }
+/* Árbol de PDF: el consolidado arriba, sus subVEPs corridos a la derecha */
+.cv-hijos { margin-left: 28px; padding-left: 8px; border-left: 2px solid var(--v-borde, #ccc); }
+.cv-consolidado { margin: 4px 0; }
+.cv-sin-pdf { padding: 4px 0; color: var(--v-texto-2); font-style: italic; }
+.cv-excel { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--v-borde, #ccc); }
+.cv-fallas { margin: 4px 10px 4px 30px; color: var(--v-txt-error); }
+
+/* Dentro del recuadro "Para todos" el fondo es panel-2: los inputs van con el fondo del panel para que se distingan */
+#consultaVepsDiv .cv-general .cv-input { background: var(--v-panel); }

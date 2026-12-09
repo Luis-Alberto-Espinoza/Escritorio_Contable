@@ -21,6 +21,7 @@
         ddjjPendientes: 'Consultar DDJJ pendientes',
         ddjjDescargas: 'Descargar DDJJ presentadas',
         descargarLibroIvaDdjj: 'Descargar Libro IVA y DDJJ de IVA (Portal IVA)',
+        consultaVeps: 'Descargar VEP (Consulta de VEP)',
         importarLibroIva: 'Importar Libro IVA (Portal IVA)'
     };
 
