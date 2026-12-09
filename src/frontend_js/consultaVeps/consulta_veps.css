@@ -13,7 +13,7 @@
 .cv-seccion-titulo { font-weight: 600; margin-bottom: 8px; }
 .cv-contador { font-weight: normal; color: var(--v-texto-2); }
 
-/* "Para todos" (criterio general) en su recuadro, separado de la tabla "Por cliente" */
+/* Recuadros "Para todos" (criterio general) y "Por cliente" */
 .cv-general {
     background: var(--v-panel-2);
     border: 1px solid var(--v-borde);
@@ -35,15 +35,7 @@
 #consultaVepsDiv .cv-tabla-general label { margin: 0; }
 .cv-general tbody tr:last-child td { border-bottom: none; }
 .cv-tabla-grupos th.cv-titulo-general { text-align: left; }
-.cv-subtitulo-bloque {
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--v-texto-2);
-    margin-bottom: 6px;
-}
-.cv-por-cliente { margin-top: 18px; }
+.cv-por-cliente { margin-top: 18px; }   /* separa los dos recuadros */
 
 /* En la app los input heredan ~21px: fijar tamaño (guía §3.7) */
 #consultaVepsDiv .cv-input {
@@ -110,5 +102,5 @@
 .cv-excel { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--v-borde, #ccc); }
 .cv-fallas { margin: 4px 10px 4px 30px; color: var(--v-txt-error); }
 
-/* Dentro del recuadro "Para todos" el fondo es panel-2: los inputs van con el fondo del panel para que se distingan */
+/* Dentro de los recuadros el fondo es panel-2: los inputs van con el fondo del panel para que se distingan */
 #consultaVepsDiv .cv-general .cv-input { background: var(--v-panel); }

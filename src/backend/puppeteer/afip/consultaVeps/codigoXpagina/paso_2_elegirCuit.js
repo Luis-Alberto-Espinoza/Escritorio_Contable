@@ -3,7 +3,7 @@
 // Al entrar, el acordeón de Filtros está abierto; después de "Aplicar" se pliega solo, así que
 // el cliente siguiente lo tiene que volver a abrir.
 // El desplegable es un @vueform/multiselect con id fijo "cuitcontribuyente". Las opciones están
-// SIEMPRE en el DOM: <li id="cuitcontribuyente-multiselect-option-30707982272" aria-selected=…>.
+// SIEMPRE en el DOM: <li id="cuitcontribuyente-multiselect-option-<CUIT>" aria-selected=…>.
 // Ojo: "Generado por el Usuario" también tiene una opción con el CUIT del login, por eso se
 // busca con el prefijo "cuitcontribuyente-" y no solo por el final del id.
 

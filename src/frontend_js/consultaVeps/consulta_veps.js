@@ -169,7 +169,7 @@ window.inicializarModuloConsultaVeps = () => {
 
     const verMes = (p) => `${p.slice(4)}/${p.slice(0, 4)}`;
     const queBaja = (t) => [t.pagados && 'pagados', t.pendientes && 'pendientes', t.expirados && 'expirados'].filter(Boolean).join(', ');
-    const archivos = (t) => t.pdf && t.excel ? 'PDF y Excel' : (t.pdf ? 'solo PDF' : 'solo Excel');
+    const queArchivos = (t) => t.pdf && t.excel ? 'PDF y Excel' : (t.pdf ? 'solo PDF' : 'solo Excel');
     const rango = (t) => t.desde === t.hasta ? verMes(t.desde) : `${verMes(t.desde)} a ${verMes(t.hasta)}`;
 
     // ===== Lanzador (componentes/lanzadorAutomatizacion: switch, Descargar ↔ Cancelar) =====
@@ -181,7 +181,7 @@ window.inicializarModuloConsultaVeps = () => {
                 title: 'Descargar VEP (Consulta de VEP)',
                 message: (d.sonRestantes ? 'Solo los que quedaron sin salir (cancelados, con error o parciales).\n\n' : '')
                     + `El PDF es el de cada VEP (y de cada subVEP de los consolidados); el Excel, un resumen. ${d.trabajos.length} cliente(s):\n\n - `
-                    + d.trabajos.map(t => `${t.nombre}: ${queBaja(t)}, ${rango(t)}, ${archivos(t)}`).join('\n - ')
+                    + d.trabajos.map(t => `${t.nombre}: ${queBaja(t)}, ${rango(t)}, ${queArchivos(t)}`).join('\n - ')
             }),
             rueda: { servicio: 'ARCA', subservicio: 'Descargar VEP', mensaje: 'Iniciando sesión en AFIP…' },
             ejecutar: procesar
@@ -312,7 +312,7 @@ window.inicializarModuloConsultaVeps = () => {
         for (const nodo of datos.arbol || []) {
             const hijos = (nodo.hijos || []).filter(h => h.ruta);
             if (!nodo.ruta && !hijos.length) continue;
-            const grupo = el('div', hijos.length ? 'cv-consolidado' : 'cv-suelto');
+            const grupo = el('div', hijos.length ? 'cv-consolidado' : null);
             grupo.appendChild(nodo.ruta ? fila(nodo.ruta) : el('div', 'cv-sin-pdf', `Consolidado ${nodo.nro} (sin PDF)`));
             if (hijos.length) {
                 const sub = el('div', 'cv-hijos');
