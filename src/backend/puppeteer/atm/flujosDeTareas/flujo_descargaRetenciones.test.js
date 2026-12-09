@@ -74,15 +74,19 @@ async function sinEsperas(fn) {
     }
 }
 
-const CREDENCIALES = { cuit: '20263147074', clave: 'secreta' };
+const CREDENCIALES = { cuit: '20999999991', clave: 'secreta' };   // inventado
 const TIPOS = 5; // sub-servicios configurados en el flujo
+const IDS_TIPOS = ['sirtac', 'sircarRet', 'sircarPerc', 'sircreb', 'sircupa'];
+
+/** Los periodos pedidos en los 5 tipos (lo que la pantalla arma con todo prendido). */
+const enLosCincoTipos = (periodos) => IDS_TIPOS.flatMap(tipo => periodos.map(periodo => ({ tipo, periodo })));
 
 test('recorre todos los periodos dentro de cada tipo, navegando una sola vez por tipo', async () => {
     const { flujoDescargaRetenciones, navegaciones, descargas } = cargarFlujoConStubs();
 
     const periodos = ['2025-07', '2025-08', '2025-09'];
     const resultado = await sinEsperas(() =>
-        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, periodos)
+        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, enLosCincoTipos(periodos))
     );
 
     assert.strictEqual(navegaciones.length, TIPOS, 'debe navegar el menú una vez por tipo');
@@ -105,23 +109,12 @@ test('solo recarga la página en el último periodo de cada tipo', async () => {
     const { flujoDescargaRetenciones, descargas } = cargarFlujoConStubs();
 
     await sinEsperas(() =>
-        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, ['2025-07', '2025-08', '2025-09'])
+        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, enLosCincoTipos(['2025-07', '2025-08', '2025-09']))
     );
 
     const recargas = descargas.map(d => d.recargarAlFinal);
     assert.deepStrictEqual(recargas.slice(0, 3), [false, false, true]);
     assert.strictEqual(recargas.filter(Boolean).length, TIPOS);
-});
-
-test('acepta un periodo suelto (formato viejo)', async () => {
-    const { flujoDescargaRetenciones, descargas } = cargarFlujoConStubs();
-
-    await sinEsperas(() =>
-        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, '2025-07')
-    );
-
-    assert.strictEqual(descargas.length, TIPOS);
-    assert.ok(descargas.every(d => d.periodo === '2025-07' && d.recargarAlFinal === true));
 });
 
 test('un periodo que falla no corta el resto del rango', async () => {
@@ -138,7 +131,7 @@ test('un periodo que falla no corta el resto del rango', async () => {
 
     const periodos = ['2025-07', '2025-08', '2025-09'];
     const resultado = await sinEsperas(() =>
-        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, periodos)
+        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, enLosCincoTipos(periodos))
     );
 
     assert.strictEqual(vecesQueFalla, 2, 'un intento más un reintento');
@@ -183,7 +176,7 @@ test('avisa cuando ATM informo registros y falto un archivo', async () => {
     const avisos = [];
     const resultado = await sinEsperas(() =>
         flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas',
-            (tipo, mensaje) => avisos.push({ tipo, mensaje }), ['2025-07'])
+            (tipo, mensaje) => avisos.push({ tipo, mensaje }), enLosCincoTipos(['2025-07']))
     );
 
     assert.strictEqual(resultado.descargaIncompleta, true);
@@ -204,7 +197,7 @@ test('no avisa nada raro cuando la cuenta cierra', async () => {
     const avisos = [];
     const resultado = await sinEsperas(() =>
         flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas',
-            (tipo, mensaje) => avisos.push({ tipo, mensaje }), ['2025-07'])
+            (tipo, mensaje) => avisos.push({ tipo, mensaje }), enLosCincoTipos(['2025-07']))
     );
 
     assert.strictEqual(resultado.descargaIncompleta, false);
@@ -221,10 +214,85 @@ test('las consultas sin registros no cuentan para los archivos esperados', async
     const avisos = [];
     const resultado = await sinEsperas(() =>
         flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas',
-            (tipo, mensaje) => avisos.push({ tipo, mensaje }), ['2025-07'])
+            (tipo, mensaje) => avisos.push({ tipo, mensaje }), enLosCincoTipos(['2025-07']))
     );
 
     assert.strictEqual(resultado.archivosEsperados, 0);
     assert.strictEqual(resultado.descargaIncompleta, false);
     assert.ok(!avisos.some(a => a.tipo === 'error'), 'un mes sin registros no es un error');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Consultas elegidas por cliente (tipo + periodo): solo se entra a lo pedido, y cada
+// consulta terminada se avisa en el momento para que la segunda vuelta repita solo
+// lo que faltó.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('con consultas, entra solo a los tipos pedidos y solo a sus periodos', async () => {
+    const { flujoDescargaRetenciones, navegaciones, descargas } = cargarFlujoConStubs();
+
+    const consultas = [
+        { tipo: 'sircreb', periodo: '2025-09' },
+        { tipo: 'sircarPerc', periodo: '2025-07' },
+        { tipo: 'sircreb', periodo: '2025-07' }
+    ];
+    await sinEsperas(() =>
+        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas', () => {}, consultas)
+    );
+
+    // En el orden del menú de ATM (percepciones SIRCAR = 5, SIRCREB = 6), no en el de llegada
+    assert.deepStrictEqual(navegaciones, [5, 6]);
+    assert.deepStrictEqual(
+        descargas.map(d => `${d.tipo}|${d.periodo}|${d.recargarAlFinal}`),
+        [
+            'Percepciones Comerciales SIRCAR I.B.|2025-07|true',
+            'Retenciones SIRCREB I.B.|2025-07|false',
+            'Retenciones SIRCREB I.B.|2025-09|true'
+        ]
+    );
+});
+
+test('avisa cada consulta terminada, hecha o pendiente', async () => {
+    const { flujoDescargaRetenciones } = cargarFlujoConStubs({
+        alDescargar: (config) => {
+            if (config.nombre === 'Retenciones SIRCUPA I.B.') throw new Error('timeout simulado');
+            if (config.periodo === '2025-08') return { registros: 0, archivosDescargados: 0, files: [], mensaje: 'Sin registros' };
+            return null;
+        }
+    });
+
+    const terminadas = [];
+    await sinEsperas(() =>
+        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas',
+            (estado, mensaje, extra) => { if (extra && extra.consultaTerminada) terminadas.push(extra.consultaTerminada); },
+            [
+                { tipo: 'sirtac', periodo: '2025-07' },
+                { tipo: 'sirtac', periodo: '2025-08' },
+                { tipo: 'sircupa', periodo: '2025-07' }
+            ])
+    );
+
+    assert.deepStrictEqual(terminadas, [
+        { tipo: 'sirtac', periodo: '2025-07', hecha: true },
+        { tipo: 'sirtac', periodo: '2025-08', hecha: true },   // sin registros también es "hecha"
+        { tipo: 'sircupa', periodo: '2025-07', hecha: false }  // falló intento + reintento
+    ]);
+});
+
+test('una descarga incompleta queda pendiente', async () => {
+    const { flujoDescargaRetenciones } = cargarFlujoConStubs({
+        alDescargar: (config) => ({
+            success: false, registros: 10, archivosDescargados: 1,
+            files: [`${config.periodo}.txt`], mensaje: 'No se pudo descargar: Excel'
+        })
+    });
+
+    const terminadas = [];
+    await sinEsperas(() =>
+        flujoDescargaRetenciones(CREDENCIALES, 'CLIENTE', '/descargas',
+            (estado, mensaje, extra) => { if (extra && extra.consultaTerminada) terminadas.push(extra.consultaTerminada); },
+            [{ tipo: 'sircreb', periodo: '2025-07' }])
+    );
+
+    assert.deepStrictEqual(terminadas, [{ tipo: 'sircreb', periodo: '2025-07', hecha: false }]);
 });

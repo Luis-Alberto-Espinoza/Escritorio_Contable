@@ -14,6 +14,7 @@ function setupRetencionesHandlers(ipcMain, mainWindow, app) {
     // Handler para descargar retenciones en lote
     ipcMain.handle('atm:retenciones:generarLote', async (event, datos) => {
         // `visible` se elige una vez para todo el lote (false = navegador oculto).
+        // Qué baja cada cliente viaja en su usuario: `consultas` [{ tipo, periodo }].
         const { usuarios, visible } = datos;
         const downloadsPath = app.getPath('downloads');
 

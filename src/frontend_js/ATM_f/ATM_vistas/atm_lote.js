@@ -19,15 +19,13 @@ window.inicializarModuloLoteATM = () => {
         },
         tasaCero: {
             label:         'Tasa Cero',
-            tienePeriodo:  true,
-            periodoDefault: 'current',   // índice 0 → mes actual
+            tienePeriodo:  true,         // un solo mes, arranca en el actual
             ejecutar:      (clientes, { visible }) => window.electronAPI.atm.tasaCero.generarLote({ clientes, visible })
         },
         retenciones: {
             label:         'Retenciones',
-            tienePeriodo:  true,
-            rangoPeriodo:  true,         // permite descargar un rango de meses de una sola pasada
-            periodoDefault: 'previous',  // índice 1 → mes anterior
+            tienePeriodo:  false,        // el período va POR CLIENTE, en su tabla (panel-retenciones)
+            retencionesPorCliente: true, // cada cliente: desde/hasta + qué tipos (c.consultas)
             ejecutar:      (clientes, { visible }) => window.electronAPI.atm.retenciones.generarLote({ usuarios: clientes, visible })
         },
         apremios: {
@@ -57,6 +55,17 @@ window.inicializarModuloLoteATM = () => {
         { id: 'agentes',        label: 'Agentes' }
     ];
 
+    // Tipos de la Oficina Virtual que baja Retenciones. Mismos ids que el backend
+    // (atm/retenciones/tiposRetencion.js). En pantalla van agrupados: primero las 4
+    // retenciones y al final la percepción (en el menú de ATM está en el medio).
+    const TIPOS_RETENCION = [
+        { id: 'sirtac',     corto: 'SIRTAC', nombre: 'Retenciones SIRTAC I.B.' },
+        { id: 'sircarRet',  corto: 'SIRCAR', nombre: 'Retenciones Comerciales SIRCAR I.B.' },
+        { id: 'sircreb',    corto: 'SIRCREB', nombre: 'Retenciones SIRCREB I.B.' },
+        { id: 'sircupa',    corto: 'SIRCUPA', nombre: 'Retenciones SIRCUPA I.B.' },
+        { id: 'sircarPerc', corto: 'SIRCAR', nombre: 'Percepciones Comerciales SIRCAR I.B.', percepcion: true }
+    ];
+
     // =========================================================================
     // ESTADO
     // =========================================================================
@@ -64,17 +73,18 @@ window.inicializarModuloLoteATM = () => {
     let selectorUsuarios  = null;
     // Apremios: id de cliente → Set de impuestos elegidos (un cliente nuevo arranca sin ninguno).
     const impuestosPorCliente = new Map();
+    // Retenciones: id de cliente → { desde, hasta, sirtac, sircarRet, ... } (desde/hasta en "AAAA-MM").
+    const retPorCliente = new Map();
+    // Retenciones: id de cliente → Set de "tipo|periodo" que YA salieron bien (los avisa el
+    // backend en el momento, consultaTerminada). "Procesar los restantes" pide solo lo demás.
+    const retHechas = new Map();
 
     // =========================================================================
     // ELEMENTOS DOM
     // =========================================================================
     const panelConfiguracion  = document.getElementById('panel-configuracion');
     const panelPeriodo        = document.getElementById('panel-periodo');
-    const selectPeriodo       = document.getElementById('selectPeriodoGlobal'); // "desde"
-    const selectPeriodoHasta  = document.getElementById('selectPeriodoHasta');
-    const labelPeriodoDesde   = document.getElementById('labelPeriodoDesde');
-    const labelPeriodoHasta   = document.getElementById('labelPeriodoHasta');
-    const periodoResumen      = document.getElementById('periodoResumen');
+    const selectPeriodo       = document.getElementById('selectPeriodoGlobal');
     const selectLista         = document.getElementById('selectLista');
     const btnNuevaLista       = document.getElementById('btnNuevaLista');
     const btnRenombrarLista   = document.getElementById('btnRenombrarLista');
@@ -92,6 +102,7 @@ window.inicializarModuloLoteATM = () => {
     const finalizadosDiv      = document.getElementById('lote-finalizados');
     const panelApremios       = document.getElementById('panel-apremios');
     const panelDocumentos     = document.getElementById('panel-documentos');
+    const panelRetenciones    = document.getElementById('panel-retenciones');
     const panelImpuestosPlan  = document.getElementById('panel-impuestos-plan');
     const listaImpuestosPlan  = document.getElementById('listaImpuestosPlan');
     const resumenImpuestosPlan = document.getElementById('resumenImpuestosPlan');
@@ -224,95 +235,22 @@ window.inicializarModuloLoteATM = () => {
             .replace(/[\u0300-\u036f]/g, '');
     }
 
-    // Período: calendario común en modo período. .value queda "MM/AAAA", igual que el
-    // value de las viejas listas; se puede elegir desde 01/2022 hasta el mes actual.
-    // 01/2022 es fijo (pedido de usuarios). ATM acepta esos meses en los menús nuevos:
-    // si no hay datos informa "sin retenciones", y si pide consultar por AFIP el
-    // cartel ya se acepta solo.
+    // Período (solo Tasa Cero): calendario común en modo período, "MM/AAAA", de 01/2022
+    // (fijo, pedido de usuarios) al mes actual.
     const mesDe = (fecha) => `${String(fecha.getMonth() + 1).padStart(2, '0')}/${fecha.getFullYear()}`;
-    const aFecha = (periodoMMYYYY) => {
-        const [mes, anio] = periodoMMYYYY.split('/').map(Number);
-        return new Date(anio, mes - 1, 1);
-    };
     const hoyPeriodo = new Date();
     const primerPeriodo = new Date(2022, 0, 1); // enero 2022 (el mes arranca en 0)
-    [selectPeriodo, selectPeriodoHasta].forEach(input => crearCalendario(input, {
+    crearCalendario(selectPeriodo, {
         modo: 'periodo', formato: 'm/Y', inicial: null,
         minimo: mesDe(primerPeriodo), maximo: mesDe(hoyPeriodo),
         anioMin: primerPeriodo.getFullYear(), anioMax: hoyPeriodo.getFullYear()
-    }));
+    });
 
     // Convierte "04/2026" → "2026-04" (formato que espera el backend)
     function periodoParaBackend(periodoMMYYYY) {
         const [mes, anio] = periodoMMYYYY.split('/');
         return `${anio}-${mes}`;
     }
-
-    // Todos los meses de "desde" a "hasta" (ambos incluidos), del más viejo al más nuevo.
-    function expandirRangoPeriodos() {
-        if (!selectPeriodo.value || !selectPeriodoHasta.value) return [];
-        const desde = aFecha(selectPeriodo.value);
-        const hasta = aFecha(selectPeriodoHasta.value);
-        if (desde > hasta) return [];
-
-        const periodos = [];
-        for (const mes = new Date(desde); mes <= hasta; mes.setMonth(mes.getMonth() + 1)) {
-            periodos.push(periodoParaBackend(mesDe(mes)));
-        }
-        return periodos;
-    }
-
-    // Si el usuario deja el rango al revés, lo emparejamos en vez de bloquearlo.
-    function corregirRango(origen) {
-        if (!selectPeriodo.value || !selectPeriodoHasta.value) return;
-        if (aFecha(selectPeriodo.value) <= aFecha(selectPeriodoHasta.value)) return;
-
-        if (origen === 'desde') {
-            selectPeriodoHasta._flatpickr.setDate(selectPeriodo.value, false);
-        } else {
-            selectPeriodo._flatpickr.setDate(selectPeriodoHasta.value, false);
-        }
-    }
-
-    function actualizarResumenPeriodo() {
-        if (!periodoResumen) return;
-
-        const config = subservicioActivo ? CONFIG_SUB[subservicioActivo] : null;
-
-        if (!config || !config.tienePeriodo) {
-            periodoResumen.textContent = '';
-            return;
-        }
-
-        if (!config.rangoPeriodo) {
-            periodoResumen.textContent = `Periodo: ${selectPeriodo.value}`;
-            periodoResumen.classList.remove('periodo-error');
-            return;
-        }
-
-        const periodos = expandirRangoPeriodos();
-
-        if (periodos.length === 0) {
-            periodoResumen.textContent = 'El periodo "desde" no puede ser posterior al "hasta".';
-            periodoResumen.classList.add('periodo-error');
-            return;
-        }
-
-        periodoResumen.classList.remove('periodo-error');
-        periodoResumen.textContent = periodos.length === 1
-            ? `1 periodo: ${selectPeriodo.value}`
-            : `${periodos.length} periodos: ${selectPeriodo.value} a ${selectPeriodoHasta.value}`;
-    }
-
-    selectPeriodo.addEventListener('change', () => {
-        corregirRango('desde');
-        actualizarResumenPeriodo();
-    });
-
-    selectPeriodoHasta.addEventListener('change', () => {
-        corregirRango('hasta');
-        actualizarResumenPeriodo();
-    });
 
     // =========================================================================
     // INICIALIZAR SELECTOR DE USUARIOS (se crea una sola vez)
@@ -353,7 +291,9 @@ window.inicializarModuloLoteATM = () => {
         if (restantes) {
             lanzador.cambiar(0, {
                 texto: `Procesar ${restantes.size === 1 ? 'el restante' : `los ${restantes.size} restantes`}`,
-                nota: 'Los que salieron bien no se repiten'
+                nota: CONFIG_SUB[subservicioActivo]?.retencionesPorCliente
+                    ? 'Solo lo que falta de cada cliente: los meses y tipos que salieron bien no se repiten'
+                    : 'Los que salieron bien no se repiten'
             });
         } else {
             const label = subservicioActivo ? ` ${CONFIG_SUB[subservicioActivo].label}` : '';
@@ -379,6 +319,8 @@ window.inicializarModuloLoteATM = () => {
         userDivMap.clear();
         resultadoPorCliente.clear();
         restantes = null;
+        retHechas.clear();
+        renderizarPanelRetenciones(selectorUsuarios.obtenerSeleccionados());
         actualizarLanzador();
     }
 
@@ -405,6 +347,7 @@ window.inicializarModuloLoteATM = () => {
         headersColumnasExtras: ['Estado'],
         onCambioSeleccion: (seleccionados) => {
             renderizarPanelApremios(seleccionados);
+            renderizarPanelRetenciones(seleccionados);
             restantes = null;
             actualizarLanzador();
         }
@@ -439,6 +382,7 @@ window.inicializarModuloLoteATM = () => {
         panelPeriodo.style.display = config.tienePeriodo ? 'block' : 'none';
         panelApremios.style.display = config.impuestosPorCliente ? 'block' : 'none';
         panelDocumentos.style.display = config.eligeDocumentos ? 'block' : 'none';
+        panelRetenciones.style.display = config.retencionesPorCliente ? 'block' : 'none';
         panelImpuestosPlan.style.display = config.eligeImpuestosPlan ? 'block' : 'none';
         // Columna "Impuestos" en SELECCIONADOS solo en Planes de Pago.
         selectorUsuarios.opciones.headersColumnasExtras = config.eligeImpuestosPlan ? ['Estado', 'Impuestos'] : ['Estado'];
@@ -446,24 +390,12 @@ window.inicializarModuloLoteATM = () => {
         if (config.eligeImpuestosPlan) renderizarImpuestosPlan();
         impuestosPorCliente.clear();
         renderizarPanelApremios([]);
+        retPorCliente.clear();
+        retHechas.clear();
+        if (config.retencionesPorCliente) prepararPanelRetenciones();
 
-        // Poblar periodo si aún no fue poblado
-        if (config.tienePeriodo) {
-            // El "hasta" solo tiene sentido en los subservicios que aceptan rango
-            const mostrarHasta = !!config.rangoPeriodo;
-            labelPeriodoDesde.style.display  = mostrarHasta ? '' : 'none';
-            labelPeriodoHasta.style.display  = mostrarHasta ? '' : 'none';
-            selectPeriodoHasta.style.display = mostrarHasta ? '' : 'none';
-
-            // Por defecto, desde y hasta apuntan al mismo mes: un solo periodo,
-            // igual que antes. El rango es opcional.
-            const mesesAtras = config.periodoDefault === 'previous' ? 1 : 0;
-            const periodoDefault = new Date(hoyPeriodo.getFullYear(), hoyPeriodo.getMonth() - mesesAtras, 1);
-            selectPeriodo._flatpickr.setDate(periodoDefault, false);
-            selectPeriodoHasta._flatpickr.setDate(periodoDefault, false);
-
-            actualizarResumenPeriodo();
-        }
+        // Día 1 del mes actual: "hoy" (día 9, por ejemplo) pasa el máximo y el calendario lo rechaza.
+        if (config.tienePeriodo) selectPeriodo._flatpickr.setDate(new Date(hoyPeriodo.getFullYear(), hoyPeriodo.getMonth(), 1), false);
 
         // Cargar listas guardadas del subservicio
         cargarListas(sub);
@@ -809,6 +741,252 @@ window.inicializarModuloLoteATM = () => {
     });
 
     // =========================================================================
+    // RETENCIONES: RANGO Y TIPOS POR CLIENTE (como Descargar VEP)
+    // =========================================================================
+    // Arriba "Para todos" (con "Aplicar a todos"), abajo una fila por cliente con las mismas
+    // columnas. Tocar un cliente a mano destilda "Aplicar a todos". Los períodos van en
+    // "AAAA-MM" (lo que espera el backend); se muestran "mm/aaaa".
+    const retSinClientes   = document.getElementById('ret-sin-clientes');
+    const retOpciones      = document.getElementById('ret-opciones');
+    const retFilaGeneral   = document.getElementById('ret-fila-general');
+    const retCuerpo        = document.querySelector('#ret-tabla-clientes tbody');
+    const retLineaError    = document.getElementById('ret-error');
+
+    const periodoAAAAMM = (fecha) => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
+    const verPeriodo = (p) => `${p.slice(5)}/${p.slice(0, 4)}`;
+    // Desde 01/2022 (los menús nuevos de ATM) hasta el mes actual; por defecto, el mes anterior.
+    const RET_MINIMO = '2022-01';
+    const RET_MAXIMO = periodoAAAAMM(new Date());
+    const retMesAnterior = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return periodoAAAAMM(d); };
+
+    const calendarioRetenciones = (input, inicial, onChange) => crearCalendario(input, {
+        modo: 'periodo', formato: 'Y-m', ver: 'm/Y', inicial, obligatorio: true,
+        minimo: RET_MINIMO, maximo: RET_MAXIMO, anioMin: 2022, anioMax: new Date().getFullYear(), onChange
+    });
+
+    let retChkTodos = null;
+    let retGeneral = null;   // { desde, hasta, sirtac, ... } del recuadro "Para todos"
+
+    const nombreRetenciones = (c) => `${c.nombre || ''} ${c.apellido || ''}`.trim() || String(c.cuit);
+
+    function celdaSwitch({ marcado, etiqueta, ayuda, clase, alCambiar }) {
+        const td = document.createElement('td');
+        td.className = `ret-centro ${clase || ''}`;
+        const label = document.createElement('label');
+        label.className = 'ui-switch';
+        if (ayuda) label.title = ayuda;
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = !!marcado;
+        chk.setAttribute('aria-label', etiqueta);
+        chk.addEventListener('change', () => alCambiar(chk.checked));
+        label.appendChild(chk);
+        td.appendChild(label);
+        return td;
+    }
+
+    function celdaPeriodo(etiqueta) {
+        const td = document.createElement('td');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'ret-input ret-periodo';
+        input.placeholder = 'mm/aaaa';
+        input.setAttribute('aria-label', etiqueta);
+        td.appendChild(input);
+        return { td, input };
+    }
+
+    const claseTipo = (t, i) => (i === 0 || t.percepcion) ? 'ret-col-grupo-ini' + (t.percepcion ? ' ret-col-perc' : '') : '';
+
+    function encabezado(tr, primera) {
+        tr.innerHTML = '';
+        [primera, 'Desde', 'Hasta'].forEach(texto => { const th = document.createElement('th'); th.textContent = texto; tr.appendChild(th); });
+        TIPOS_RETENCION.forEach((t, i) => {
+            const th = document.createElement('th');
+            th.textContent = t.corto;
+            th.title = t.nombre;
+            th.className = claseTipo(t, i);
+            tr.appendChild(th);
+        });
+    }
+
+    /** Arma el recuadro "Para todos" (se llama al entrar a Retenciones: arranca de cero). */
+    function prepararPanelRetenciones() {
+        encabezado(document.getElementById('ret-encabezado-general'), 'Aplicar a todos');
+        encabezado(document.getElementById('ret-encabezado-clientes'), 'Cliente');
+
+        retGeneral = { desde: retMesAnterior(), hasta: retMesAnterior() };
+        TIPOS_RETENCION.forEach(t => { retGeneral[t.id] = true; });
+
+        retFilaGeneral.innerHTML = '';
+        const tdTodos = celdaSwitch({
+            marcado: true, etiqueta: 'Aplicar a todos',
+            ayuda: 'Copia el criterio general a todos los clientes. Si cambiás un cliente a mano, se destilda.',
+            clase: 'ret-izquierda',
+            alCambiar: () => cambioGeneralRetenciones()
+        });
+        retChkTodos = tdTodos.querySelector('input');
+        retFilaGeneral.appendChild(tdTodos);
+
+        const desde = celdaPeriodo('Desde para todos');
+        const hasta = celdaPeriodo('Hasta para todos');
+        retFilaGeneral.append(desde.td, hasta.td);
+        TIPOS_RETENCION.forEach((t, i) => retFilaGeneral.appendChild(celdaSwitch({
+            marcado: true, etiqueta: `${t.nombre} para todos`, ayuda: t.nombre, clase: claseTipo(t, i),
+            alCambiar: (v) => { retGeneral[t.id] = v; cambioGeneralRetenciones(); }
+        })));
+        calendarioRetenciones(desde.input, retGeneral.desde, () => { retGeneral.desde = desde.input.value; cambioGeneralRetenciones(); });
+        calendarioRetenciones(hasta.input, retGeneral.hasta, () => { retGeneral.hasta = hasta.input.value; cambioGeneralRetenciones(); });
+
+        ocultarErrorRetenciones();
+        renderizarPanelRetenciones(selectorUsuarios.obtenerSeleccionados());
+    }
+
+    function cambioGeneralRetenciones() {
+        ocultarErrorRetenciones();
+        if (!retChkTodos || !retChkTodos.checked) return;
+        selectorUsuarios.obtenerSeleccionados().forEach(c => retPorCliente.set(String(c.id), { ...retGeneral }));
+        renderizarPanelRetenciones(selectorUsuarios.obtenerSeleccionados());
+    }
+
+    const confRetenciones = (id) => {
+        const clave = String(id);
+        if (!retPorCliente.has(clave)) retPorCliente.set(clave, { ...retGeneral });
+        return retPorCliente.get(clave);
+    };
+
+    function tocarFilaRetenciones(id, cambio) {
+        retPorCliente.set(String(id), { ...confRetenciones(id), ...cambio });
+        if (retChkTodos) retChkTodos.checked = false;   // ya no es un criterio único
+        ocultarErrorRetenciones();
+        marcarFilaRetenciones(id, false);
+        actualizarFaltanRetenciones(id);
+    }
+
+    /** Todas las consultas (tipo + mes) que pide el cliente según su fila. */
+    function consultasDe(id) {
+        const conf = confRetenciones(id);
+        if (problemaRetenciones(id)) return [];
+        const meses = [];
+        const [anioDesde, mesDesde] = conf.desde.split('-').map(Number);
+        const [anioHasta, mesHasta] = conf.hasta.split('-').map(Number);
+        for (const d = new Date(anioDesde, mesDesde - 1, 1); d <= new Date(anioHasta, mesHasta - 1, 1); d.setMonth(d.getMonth() + 1)) {
+            meses.push(periodoAAAAMM(d));
+        }
+        return TIPOS_RETENCION.filter(t => conf[t.id]).flatMap(t => meses.map(periodo => ({ tipo: t.id, periodo })));
+    }
+
+    /** Lo que falta: lo pedido menos lo que ya salió bien en esta tanda de corridas. */
+    function consultasPendientes(id) {
+        const hechas = retHechas.get(String(id)) || new Set();
+        return consultasDe(id).filter(c => !hechas.has(`${c.tipo}|${c.periodo}`));
+    }
+
+    function problemaRetenciones(id) {
+        const conf = confRetenciones(id);
+        if (!/^\d{4}-\d{2}$/.test(conf.desde || '') || !/^\d{4}-\d{2}$/.test(conf.hasta || '')) return 'falta el período desde/hasta';
+        if (conf.desde > conf.hasta) return '"desde" es posterior a "hasta"';
+        if (!TIPOS_RETENCION.some(t => conf[t.id])) return 'no tiene ningún tipo marcado';
+        return '';
+    }
+
+    /** Texto para el cartel de confirmación. */
+    function textoConsultas(c, sonRestantes) {
+        const conf = confRetenciones(c.id);
+        if (sonRestantes && c.consultas.length < consultasDe(c.id).length) {
+            // Agrupado por tipo: "SIRCREB 11/2026; SIRTAC 3 meses (09/2026 a 11/2026)"
+            const partes = TIPOS_RETENCION.map(t => {
+                const meses = c.consultas.filter(q => q.tipo === t.id).map(q => q.periodo);
+                if (!meses.length) return null;
+                const nombre = t.percepcion ? 'Percepciones SIRCAR' : t.corto;
+                return meses.length <= 3
+                    ? `${nombre} ${meses.map(verPeriodo).join(', ')}`
+                    : `${nombre} ${meses.length} meses (${verPeriodo(meses[0])} a ${verPeriodo(meses[meses.length - 1])})`;
+            }).filter(Boolean);
+            return `faltan ${c.consultas.length}: ${partes.join('; ')}`;
+        }
+        const rango = conf.desde === conf.hasta ? verPeriodo(conf.desde) : `${verPeriodo(conf.desde)} a ${verPeriodo(conf.hasta)}`;
+        const tipos = TIPOS_RETENCION.filter(t => conf[t.id]);
+        const queTipos = tipos.length === TIPOS_RETENCION.length ? 'todo'
+            : tipos.map(t => t.percepcion ? 'Percepciones SIRCAR' : t.corto).join(', ');
+        return `${sonRestantes ? 'todo de nuevo, ' : ''}${rango}, ${queTipos} (${c.consultas.length} consulta(s))`;
+    }
+
+    /** Una fila por cliente seleccionado. */
+    function renderizarPanelRetenciones(seleccionados) {
+        if (!subservicioActivo || !CONFIG_SUB[subservicioActivo].retencionesPorCliente || !retGeneral) return;
+        retSinClientes.style.display = seleccionados.length ? 'none' : 'block';
+        retOpciones.style.display = seleccionados.length ? 'block' : 'none';
+        retCuerpo.innerHTML = '';
+        seleccionados.forEach(c => {
+            const id = String(c.id);
+            const conf = confRetenciones(id);
+            const tr = document.createElement('tr');
+            tr.dataset.id = id;
+
+            const tdNombre = document.createElement('td');
+            tdNombre.className = 'ret-izquierda';
+            tdNombre.textContent = nombreRetenciones(c);
+            const faltan = document.createElement('span');
+            faltan.className = 'ret-faltan';
+            tdNombre.appendChild(faltan);
+            tr.appendChild(tdNombre);
+
+            const desde = celdaPeriodo(`Desde ${nombreRetenciones(c)}`);
+            const hasta = celdaPeriodo(`Hasta ${nombreRetenciones(c)}`);
+            tr.append(desde.td, hasta.td);
+            TIPOS_RETENCION.forEach((t, i) => tr.appendChild(celdaSwitch({
+                marcado: conf[t.id], etiqueta: `${t.nombre} ${nombreRetenciones(c)}`, ayuda: t.nombre, clase: claseTipo(t, i),
+                alCambiar: (v) => tocarFilaRetenciones(id, { [t.id]: v })
+            })));
+            retCuerpo.appendChild(tr);
+            // El calendario necesita el input ya en la página.
+            for (const [campo, celda] of [['desde', desde], ['hasta', hasta]]) {
+                calendarioRetenciones(celda.input, conf[campo], () => {
+                    if (celda.input.value !== confRetenciones(id)[campo]) tocarFilaRetenciones(id, { [campo]: celda.input.value });
+                });
+            }
+            actualizarFaltanRetenciones(id);
+        });
+    }
+
+    /** Saca de los restantes a los clientes que ya no tienen nada pendiente. */
+    function refrescarRestantesRetenciones() {
+        if (!restantes || !CONFIG_SUB[subservicioActivo]?.retencionesPorCliente) return;
+        const seleccionados = selectorUsuarios.obtenerSeleccionados();
+        for (const clave of [...restantes]) {
+            const c = seleccionados.find(u => claveCliente(u) === clave);
+            if (!c || consultasPendientes(c.id).length === 0) restantes.delete(clave);
+        }
+        if (!restantes.size) restantes = null;
+        actualizarLanzador();
+    }
+
+    /** Al lado del nombre, tras una corrida: "(faltan N)" o "(completo)". */
+    function actualizarFaltanRetenciones(id) {
+        const span = retCuerpo.querySelector(`tr[data-id="${CSS.escape(String(id))}"] .ret-faltan`);
+        if (!span) return;
+        // Se ve tras una corrida: si algo salió bien, o si quedó entre los restantes (falló entero).
+        const hechas = retHechas.get(String(id));
+        const corrio = (hechas && hechas.size) || (restantes && restantes.has(String(id)));
+        if (!corrio || problemaRetenciones(id)) { span.textContent = ''; return; }
+        const n = consultasPendientes(id).length;
+        span.textContent = n === 0 ? ' (completo)' : ` (faltan ${n})`;
+    }
+
+    function marcarFilaRetenciones(id, conError) {
+        const tr = retCuerpo.querySelector(`tr[data-id="${CSS.escape(String(id))}"]`);
+        if (tr) tr.classList.toggle('ret-fila-error', conError);
+    }
+    function mostrarErrorRetenciones(texto) {
+        retLineaError.textContent = texto;
+        retLineaError.style.display = '';
+    }
+    function ocultarErrorRetenciones() {
+        retLineaError.style.display = 'none';
+    }
+
+    // =========================================================================
     // PROCESAR
     // =========================================================================
     // Valida y arma lo que se manda (null = no arranca); el modal lo pone el lanzador.
@@ -821,29 +999,14 @@ window.inicializarModuloLoteATM = () => {
 
         const config = CONFIG_SUB[subservicioActivo];
 
-        // Agregar periodo(s) si corresponde
+        // Período (Tasa Cero): uno solo, el mismo para todos.
         let textoPeriodos = '';
-
         if (config.tienePeriodo) {
             const periodoSeleccionado = selectPeriodo.value;
             if (!periodoSeleccionado) { alert('Seleccione un periodo.'); return null; }
-
-            if (config.rangoPeriodo) {
-                const periodos = expandirRangoPeriodos();
-                if (periodos.length === 0) {
-                    alert('El periodo "desde" no puede ser posterior al "hasta".');
-                    return null;
-                }
-                // periodo (singular) se manda igual por compatibilidad con el backend viejo
-                clientes.forEach(c => { c.periodos = periodos; c.periodo = periodos[0]; });
-                textoPeriodos = periodos.length === 1
-                    ? `\n\nPeriodo: ${selectPeriodo.value}`
-                    : `\n\nPeriodos: ${selectPeriodo.value} a ${selectPeriodoHasta.value} (${periodos.length} meses por cliente)`;
-            } else {
-                const periodoBackend = periodoParaBackend(periodoSeleccionado);
-                clientes.forEach(c => { c.periodo = periodoBackend; });
-                textoPeriodos = `\n\nPeriodo: ${periodoSeleccionado}`;
-            }
+            const periodoBackend = periodoParaBackend(periodoSeleccionado);
+            clientes.forEach(c => { c.periodo = periodoBackend; });
+            textoPeriodos = `\n\nPeriodo: ${periodoSeleccionado}`;
         }
 
         if (config.impuestosPorCliente) {
@@ -867,6 +1030,27 @@ window.inicializarModuloLoteATM = () => {
             textoPeriodos += `\n\nDescargar: ${marcados.map(chk => chk.parentElement.textContent.trim()).join(', ')}`;
         }
 
+        // Retenciones: cada cliente con SUS consultas (tipo + mes). En "restantes", solo las pendientes.
+        if (config.retencionesPorCliente) {
+            const problemas = [];
+            clientes.forEach(c => {
+                const problema = problemaRetenciones(c.id);
+                marcarFilaRetenciones(c.id, !!problema);
+                if (problema) problemas.push(`${nombreRetenciones(c)}: ${problema}`);
+            });
+            if (problemas.length > 0) {
+                mostrarErrorRetenciones(`Revisá: ${problemas.join('. ')}.`);
+                return null;
+            }
+            ocultarErrorRetenciones();
+            clientes.forEach(c => {
+                c.consultas = restantes ? consultasPendientes(c.id) : consultasDe(c.id);
+                c.textoRet = textoConsultas(c, !!restantes);
+            });
+            clientes = clientes.filter(c => c.consultas.length > 0);
+            if (clientes.length === 0) { alert('No queda nada pendiente: todo lo marcado ya salió bien.'); return null; }
+        }
+
         // Planes de Pago: cada cliente con SUS impuestos (los propios o los del panel general).
         let impuestosPlan;
         if (config.eligeImpuestosPlan) {
@@ -884,20 +1068,27 @@ window.inicializarModuloLoteATM = () => {
         }
 
         // Apremios guarda ids (se muestran con su etiqueta); Planes de Pago, los textos de ATM.
-        const etiquetaImpuestos = (c) => !c.impuestos ? ''
+        // (textoRet solo con Retenciones: el objeto del cliente es el del selector y lo arrastraría a otro subservicio)
+        const etiquetaImpuestos = (c) => config.retencionesPorCliente ? `: ${c.textoRet}`
+            : !c.impuestos ? ''
             : config.impuestosPorCliente
                 ? ` (${c.impuestos.map(id => IMPUESTOS_APREMIOS.find(i => i.id === id).label).join(', ')})`
                 : ` (${c.impuestos.join(', ')})`;
         const nombresClientes = clientes.map(c => `${c.nombre || ''} ${c.apellido || ''}`.trim() + etiquetaImpuestos(c)).join('\n - ');
         return {
             config, clientes, documentos, impuestosPlan,
+            sonRestantes: !!restantes,
             incluirNoVigentes: chkNoVigentesPlan.checked,
-            mensaje: (restantes ? 'Solo los que quedaron sin salir (cancelados o con error).\n\n' : '')
+            mensaje: (!restantes ? ''
+                    : config.retencionesPorCliente ? 'Solo lo que quedó pendiente de cada cliente (lo que salió bien no se repite).\n\n'
+                    : 'Solo los que quedaron sin salir (cancelados o con error).\n\n')
                 + `Se iniciará el proceso para ${clientes.length} cliente(s):\n\n - ${nombresClientes}${textoPeriodos}`
         };
     }
 
-    async function procesar({ config, clientes, documentos, impuestosPlan, incluirNoVigentes }, { visible }) {
+    async function procesar({ config, clientes, documentos, impuestosPlan, sonRestantes, incluirNoVigentes }, { visible }) {
+        // Corrida nueva (no "restantes"): lo hecho antes no cuenta, se baja todo lo marcado.
+        if (config.retencionesPorCliente && !sonRestantes) retHechas.clear();
         prepararUIParaProceso();
         window.ruedaTrabajando?.mostrar({
             servicio: 'ATM', subservicio: config.label, mensaje: 'Iniciando sesión en ATM…'
@@ -912,6 +1103,14 @@ window.inicializarModuloLoteATM = () => {
         } finally {
             // El invoke vuelve cuando terminó el lote entero (o falló): la rueda se va siempre.
             window.ruedaTrabajando?.ocultar();
+        }
+
+        // Retenciones: quedan como restantes los clientes con algo pendiente (por corte O por
+        // error), y la próxima vuelta pide solo eso (ver consultasPendientes).
+        if (config.retencionesPorCliente) {
+            fijarRestantes(clientes.filter(c => consultasPendientes(c.id).length > 0));
+            renderizarPanelRetenciones(selectorUsuarios.obtenerSeleccionados());
+            return;
         }
 
         // Lote cortado: el lanzador toma la posta con los que quedaron sin salir.
@@ -951,6 +1150,16 @@ window.inicializarModuloLoteATM = () => {
         const estadoFinal = estado;
 
         window.ruedaTrabajando?.recibirAviso(datos);   // solo usa los de tipo 'progreso'
+
+        // Retenciones: cada consulta (tipo + mes) que salió bien se anota en el momento,
+        // así un corte a mitad de cliente no pierde lo que ya bajó.
+        if (datos.consultaTerminada?.hecha && idUsuario != null) {
+            const { tipo, periodo } = datos.consultaTerminada;
+            if (!retHechas.has(String(idUsuario))) retHechas.set(String(idUsuario), new Set());
+            retHechas.get(String(idUsuario)).add(`${tipo}|${periodo}`);
+            actualizarFaltanRetenciones(idUsuario);
+            refrescarRestantesRetenciones();   // por si el aviso llega después del fin del lote
+        }
 
         if (estadoFinal === 'general')    return;
         if (estadoFinal === 'finalizado') {
@@ -1036,7 +1245,7 @@ window.inicializarModuloLoteATM = () => {
             if (!esFallo) {
                 const archivosParaMostrar = files.length > 0 ? files : (archivoPdf ? [archivoPdf] : []);
 
-                // Resumen de deudas (retenciones)
+                // Resumen de deudas (Constancias: excelDeuda.js)
                 if (resumen && Array.isArray(resumen) && resumen.length > 0) {
                     const granTotal = resumen.reduce((sum, item) => {
                         return sum + (parseFloat(item.total.replace(/\./g, '').replace(',', '.')) || 0);

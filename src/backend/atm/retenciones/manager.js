@@ -8,11 +8,12 @@ const { logErrorCliente } = require('../logErrorCliente.js');
 const { crearAvisoProgreso } = require('../../comun/avisoProgreso.js');
 const { estadoDelCliente } = require('../../comun/estadoResultado.js');
 const puppeteerManager = require('../../puppeteer/archivos_comunes/navegador/puppeteer-manager.js');
+const { normalizarConsultas, periodosDe, describirPeriodos } = require('./tiposRetencion.js');
 
 /**
  * Procesa un lote de usuarios para descargar retenciones
  * @param {Object} params - Parámetros del lote
- * @param {Array} params.usuarios - Lista de usuarios a procesar (cada uno con su periodo)
+ * @param {Array} params.usuarios - Lista de usuarios a procesar, cada uno con sus `consultas` [{ tipo, periodo }]
  * @param {string} params.downloadsPath - Ruta de descargas
  * @param {boolean} [params.visible] - false = navegador oculto; si no llega, visible
  * @param {Function} enviarProgreso - Callback para reportar progreso al frontend
@@ -47,19 +48,12 @@ async function procesarLote({ usuarios, downloadsPath, visible }, enviarProgreso
  * Procesa un único usuario
  */
 async function procesarUsuario(usuario, downloadsPath, aviso, visible, corrida) {
-    const { cuit, nombre = '', apellido = '', id, periodo = '', periodos } = usuario;
+    const { cuit, nombre = '', apellido = '', id, consultas } = usuario;
     const nombreCompleto = `${nombre} ${apellido || ''}`.trim();
 
-    // El frontend manda un rango (periodos); si viniera el formato viejo, lo envolvemos.
-    const listaPeriodos = Array.isArray(periodos) && periodos.length > 0
-        ? periodos
-        : (periodo ? [periodo] : []);
-
-    const descripcionPeriodos = listaPeriodos.length === 0
-        ? 'sin periodo'
-        : (listaPeriodos.length === 1
-            ? listaPeriodos[0]
-            : `${listaPeriodos[0]} a ${listaPeriodos[listaPeriodos.length - 1]}, ${listaPeriodos.length} periodos`);
+    const listaConsultas = normalizarConsultas(consultas);
+    const listaPeriodos = periodosDe(listaConsultas);
+    const descripcionPeriodos = describirPeriodos(listaPeriodos);
 
     // Construir nombre para archivos (evitar "null" o "undefined")
     const partesNombre = [nombre, apellido].filter(parte => parte && parte.trim());
@@ -68,7 +62,7 @@ async function procesarUsuario(usuario, downloadsPath, aviso, visible, corrida) 
     // (estado, mensaje, datosExtra): el nombre va aparte, NO dentro del mensaje.
     const enviarProgresoUsuario = aviso.paraCliente({ id, cuit, nombre: nombreCompleto });
 
-    enviarProgresoUsuario('iniciando', `Iniciando descarga de Retenciones (${descripcionPeriodos})...`);
+    enviarProgresoUsuario('iniciando', `Iniciando descarga de Retenciones (${descripcionPeriodos}, ${listaConsultas.length} consulta(s))...`);
 
     try {
         // Modelo plano: la clave ATM la resuelve el backend (no viaja del frontend).
@@ -81,7 +75,7 @@ async function procesarUsuario(usuario, downloadsPath, aviso, visible, corrida) 
             nombreParaArchivos,
             downloadsPath,
             enviarProgresoUsuario,
-            listaPeriodos,
+            listaConsultas,
             { visible }
         );
         if (corrida.cancelada()) return; // canceló mientras corría: el lote ya lo marcó

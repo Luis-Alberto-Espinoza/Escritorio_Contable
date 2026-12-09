@@ -16,16 +16,12 @@
     <!-- PASO 2-4: Panel de configuración (oculto hasta elegir subservicio) -->
     <div id="panel-configuracion" style="display:none">
 
-        <!-- Periodo global (solo Tasa Cero y Retenciones) -->
+        <!-- Periodo (solo Tasa Cero; Retenciones lo tiene por cliente en panel-retenciones) -->
         <div id="panel-periodo" class="lote-seccion" style="display:none">
-            <div class="lote-seccion-titulo">Periodo</div>
+            <div class="lote-seccion-titulo"><label for="selectPeriodoGlobal">Periodo</label></div>
             <div class="periodo-fila">
-                <label class="periodo-label" id="labelPeriodoDesde" for="selectPeriodoGlobal">Desde</label>
                 <input type="text" id="selectPeriodoGlobal" class="lote-select-periodo" placeholder="mm/aaaa">
-                <label class="periodo-label" id="labelPeriodoHasta" for="selectPeriodoHasta">Hasta</label>
-                <input type="text" id="selectPeriodoHasta" class="lote-select-periodo" placeholder="mm/aaaa">
             </div>
-            <div id="periodoResumen" class="periodo-resumen"></div>
         </div>
 
         <!-- Gestión de listas guardadas -->
@@ -90,6 +86,36 @@
                 <label class="documento-opcion"><input type="checkbox" class="chk-documento" value="cumplimiento" checked> Constancia de cumplimiento</label>
                 <label class="documento-opcion"><input type="checkbox" class="chk-documento" value="deuda" checked> Deuda</label>
                 <label class="documento-opcion"><input type="checkbox" class="chk-documento" value="inscripcion"> Inscripción IIBB</label>
+            </div>
+        </div>
+
+        <!-- Qué bajar (solo Retenciones): recuadro "Para todos" + tabla "Por cliente", como Descargar VEP.
+             Cada cliente con su rango y sus tipos; la tabla la arma atm_lote.js (TIPOS_RETENCION). -->
+        <div id="panel-retenciones" class="lote-seccion" style="display:none">
+            <div class="lote-seccion-titulo">Qué bajar</div>
+            <div id="ret-sin-clientes" class="lote-hint">Seleccione clientes en la tabla de arriba.</div>
+            <div id="ret-opciones" style="display:none">
+                <div class="ret-recuadro">
+                <table class="ret-tabla ret-tabla-general">
+                    <colgroup><col class="ret-c-cliente"><col class="ret-c-periodo"><col class="ret-c-periodo"><col class="ret-c-sw"><col class="ret-c-sw"><col class="ret-c-sw"><col class="ret-c-sw"><col class="ret-c-perc"></colgroup>
+                    <thead>
+                        <tr class="ret-tabla-grupos"><th colspan="3" class="ret-titulo-general">Para todos</th><th colspan="4" class="ret-col-grupo-ini">Retenciones</th><th class="ret-col-grupo-ini ret-col-perc">Percepciones</th></tr>
+                        <tr id="ret-encabezado-general"></tr>
+                    </thead>
+                    <tbody><tr id="ret-fila-general"></tr></tbody>
+                </table>
+                </div>
+                <div class="ret-recuadro ret-por-cliente">
+                <table id="ret-tabla-clientes" class="ret-tabla">
+                    <colgroup><col class="ret-c-cliente"><col class="ret-c-periodo"><col class="ret-c-periodo"><col class="ret-c-sw"><col class="ret-c-sw"><col class="ret-c-sw"><col class="ret-c-sw"><col class="ret-c-perc"></colgroup>
+                    <thead>
+                        <tr class="ret-tabla-grupos"><th colspan="3" class="ret-titulo-general">Por cliente</th><th colspan="4" class="ret-col-grupo-ini">Retenciones</th><th class="ret-col-grupo-ini ret-col-perc">Percepciones</th></tr>
+                        <tr id="ret-encabezado-clientes"></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                </div>
+                <p id="ret-error" class="ret-error" style="display:none"></p>
             </div>
         </div>
 

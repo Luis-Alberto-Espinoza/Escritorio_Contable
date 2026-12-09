@@ -289,21 +289,6 @@
     flex-wrap: wrap;
 }
 
-.periodo-label {
-    color: var(--v-texto-2, #a0aec0);
-    font-size: 13px;
-}
-
-.periodo-resumen {
-    color: var(--v-texto-2, #718096);
-    font-size: 12px;
-    margin-top: 8px;
-}
-
-.periodo-resumen.periodo-error {
-    color: #fc8181;
-}
-
 /* Campos de período (calendario común, mm/aaaa) */
 .lote-select-periodo {
     cursor: pointer;
@@ -531,4 +516,76 @@
 .tabla-apremios .celda-todos,
 .tabla-apremios th:nth-child(2) {
     border-right: 1px solid var(--v-borde, #4a5568);
+}
+
+/* =========================================================================
+   Retenciones: "Para todos" + "Por cliente" (mismo esquema que Descargar VEP).
+   Las dos tablas con los mismos anchos de columna: quedan alineadas.
+   ========================================================================= */
+.ret-recuadro {
+    background-color: var(--v-input, #1a202c);
+    border: 1px solid var(--v-borde, #4a5568);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.ret-por-cliente { margin-top: 18px; }
+
+.ret-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; color: var(--v-texto, #e2e8f0); }
+.ret-c-cliente { width: 26%; }
+.ret-c-periodo { width: 12%; }
+.ret-c-sw { width: 9%; }
+.ret-c-perc { width: 14%; }   /* "PERCEPCIONES" entra entero */
+
+/* La app hereda letra grande: fijarla con el id de la vista */
+#atmsDiv .ret-tabla td { font-size: 14px; }
+#atmsDiv .ret-tabla th { font-size: 13px; }
+.ret-tabla th, .ret-tabla td {
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--v-borde, #4a5568);
+    text-align: center;
+}
+.ret-tabla th { color: var(--v-texto-2, #a0aec0); font-weight: 600; }
+.ret-tabla th:first-child, .ret-tabla td.ret-izquierda { text-align: left; }
+.ret-recuadro tbody tr:last-child td { border-bottom: none; }
+
+/* Títulos de grupo: "Para todos"/"Por cliente", "Retenciones" y "Percepciones" */
+.ret-tabla-grupos th {
+    white-space: nowrap;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: none;
+}
+.ret-tabla-grupos th.ret-titulo-general { text-align: left; color: #f6e05e; }
+/* Línea vertical donde empieza cada grupo; la percepción con fondo un poco distinto */
+.ret-tabla .ret-col-grupo-ini { border-left: 2px solid var(--v-borde, #4a5568); }
+#atmsDiv { --ret-perc-bg: color-mix(in srgb, var(--vista-tono, #1e8e6f), black 10%); }
+.ret-tabla td.ret-col-perc, .ret-tabla th.ret-col-perc { background-color: var(--ret-perc-bg); }
+
+.ret-tabla td.ret-centro .ui-switch { justify-content: center; }
+#atmsDiv .ret-tabla label { margin: 0; }
+.ret-tabla tr.ret-fila-error td { background-color: rgba(252, 129, 129, 0.18); }
+.ret-faltan { color: #f6e05e; font-size: 12px; margin-left: 4px; white-space: nowrap; }
+
+/* En la app los input heredan ~21px: fijar tamaño */
+#atmsDiv .ret-input {
+    font-size: 14px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--v-borde, #4a5568);
+    background-color: var(--v-panel, #2d3748);
+    color: var(--v-texto, #e2e8f0);
+    width: 100%;
+    max-width: 100px;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+#atmsDiv .ret-periodo + input { width: 100%; max-width: 100px; box-sizing: border-box; }
+
+.ret-error {
+    color: #fc8181;
+    background-color: rgba(252, 129, 129, 0.12);
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin: 8px 0 0;
 }

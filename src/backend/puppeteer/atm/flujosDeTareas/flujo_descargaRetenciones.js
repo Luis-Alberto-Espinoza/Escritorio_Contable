@@ -5,57 +5,43 @@ const { descargarRetencionGenerico } = require('../codigoXpagina/retenciones_gen
 const { launchBrowserAndPage, resolverHeadless } = require('../../archivos_comunes/navegador/browserLauncher.js');
 const puppeteerManager = require('../../archivos_comunes/navegador/puppeteer-manager.js'); // "⏹ Cancelar" del lanzador
 const { resumirConsultas } = require('../../../atm/retenciones/resumenConsultas.js');
+const { normalizarConsultas, armarRecorrido, periodosDe, describirPeriodos, consultaHecha } = require('../../../atm/retenciones/tiposRetencion.js');
 
 /**
  * Flujo completo para descargar retenciones desde ATM
  *
  * Orden del recorrido (importante para el tiempo total): un solo login, y por
- * cada tipo de retención se navega el menú UNA vez y adentro se recorren todos
- * los periodos pedidos. Lo único que se repite por periodo es elegir año/mes y
- * consultar, que es la parte barata.
+ * cada tipo de retención se navega el menú UNA vez y adentro se recorren sus
+ * periodos. Lo único que se repite por periodo es elegir año/mes y consultar,
+ * que es la parte barata. Solo se entra a los tipos que tienen algo pedido.
+ *
+ * Cada consulta terminada se avisa EN EL MOMENTO (`consultaTerminada`) para que
+ * "Procesar los restantes" pida solo lo pendiente: si se cancela, el resultado
+ * final nunca llega.
  *
  * @param {Object} credencialesATM - Credenciales del usuario {cuit, clave}
  * @param {string} nombreUsuario - Nombre del usuario para construir la ruta de descarga
  * @param {string} downloadsPath - Ruta base de descargas (app.getPath('downloads'))
- * @param {Function} enviarProgreso - Callback para reportar progreso al frontend
- * @param {string|string[]} periodos - Periodo o lista de periodos en formato YYYY-MM
+ * @param {Function} enviarProgreso - (estado, mensaje, datosExtra) para reportar progreso
+ * @param {Array} pedido - Consultas [{ tipo, periodo }] (ver atm/retenciones/tiposRetencion.js)
  * @param {Object} [opciones]
  * @param {boolean} [opciones.visible] - false = navegador oculto; si no llega, visible
  * @returns {Promise<Object>} Resultado del flujo {exito, mensaje, files?, downloadDir?}
  */
-async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, downloadsPath, enviarProgreso, periodos, { visible } = {}) {
+async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, downloadsPath, enviarProgreso, pedido, { visible } = {}) {
     let browser;
 
-    // Acepta un periodo suelto (formato viejo) o una lista de periodos.
-    const listaPeriodos = (Array.isArray(periodos) ? periodos : [periodos]).filter(Boolean);
-
-    if (listaPeriodos.length === 0) {
+    const consultas = normalizarConsultas(pedido);
+    if (consultas.length === 0) {
         throw new Error('No se recibió ningún periodo para descargar.');
     }
 
-    const rangoTexto = listaPeriodos.length === 1
-        ? listaPeriodos[0]
-        : `${listaPeriodos[0]} a ${listaPeriodos[listaPeriodos.length - 1]} (${listaPeriodos.length} periodos)`;
+    const recorrido = armarRecorrido(consultas);
+    const listaPeriodos = periodosDe(consultas);
+    const rangoTexto = describirPeriodos(listaPeriodos);
 
-    // Configuración de tipos de retenciones/percepciones a procesar
-    // Índices basados en el submenu de la Oficina Virtual ATM
-    // Estructura del menú:
-    //   Índice 0: "Inscripciones" (NO procesar)
-    //   Índice 1: "Reimprimir Certificado/Constancia" (NO procesar)
-    //   Índice 2: "Retenciones/Percepciones I.B. hasta 03/2022" (NO procesar)
-    //   Índice 3: "Retenciones SIRTAC I.B." ← EMPEZAR AQUÍ
-    //   Índice 4: "Retenciones Comerciales SIRCAR I.B."
-    //   Índice 5: "Percepciones Comerciales SIRCAR I.B." ⚠️ PERCEPCIONES
-    //   Índice 6: "Retenciones SIRCREB I.B."
-    //   Índice 7: "Retenciones SIRCUPA I.B."
-
-    const tiposRetenciones = [
-        { nombre: 'Retenciones SIRTAC I.B.', submenuIndex: 3 },
-        { nombre: 'Retenciones Comerciales SIRCAR I.B.', submenuIndex: 4 },
-        { nombre: 'Percepciones Comerciales SIRCAR I.B.', submenuIndex: 5 }, // ⚠️ PERCEPCIONES
-        { nombre: 'Retenciones SIRCREB I.B.', submenuIndex: 6 },
-        { nombre: 'Retenciones SIRCUPA I.B.', submenuIndex: 7 }
-    ];
+    const avisarConsulta = (estado, mensaje, tipo, periodo, hecha) =>
+        enviarProgreso(estado, mensaje, { consultaTerminada: { tipo: tipo.id, periodo, hecha } });
 
     try {
         enviarProgreso('info', `Iniciando navegador... (periodos: ${rangoTexto})`);
@@ -107,7 +93,7 @@ async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, download
             if (browser.isConnected?.() === false) throw new Error('Se cerró el navegador antes de terminar.');
         };
 
-        for (const tipoRetencion of tiposRetenciones) {
+        for (const { tipo: tipoRetencion, periodos: periodosDelTipo } of recorrido) {
             cortarSiSeCerro();
 
             // Navegar UNA sola vez al tipo de retención; los periodos se recorren adentro
@@ -119,7 +105,7 @@ async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, download
                 enviarProgreso('error', `${tipoRetencion.nombre}: no se pudo abrir la sección - ${errorNavegacion.message}`);
 
                 // Todos los periodos de este tipo quedan como fallidos
-                listaPeriodos.forEach(periodoFallido => {
+                periodosDelTipo.forEach(periodoFallido => {
                     detalles.push({
                         success: false,
                         tipo: tipoRetencion.nombre,
@@ -139,10 +125,10 @@ async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, download
             }
 
             // PASO 4.b: Recorrer los periodos dentro del mismo tipo de retención
-            for (let indicePeriodo = 0; indicePeriodo < listaPeriodos.length; indicePeriodo++) {
+            for (let indicePeriodo = 0; indicePeriodo < periodosDelTipo.length; indicePeriodo++) {
                 cortarSiSeCerro();
-                const periodoActual = listaPeriodos[indicePeriodo];
-                const esUltimoPeriodo = indicePeriodo === listaPeriodos.length - 1;
+                const periodoActual = periodosDelTipo[indicePeriodo];
+                const esUltimoPeriodo = indicePeriodo === periodosDelTipo.length - 1;
 
                 let intento = 0;
                 const maxReintentos = 1; // Reintentar 1 vez si falla
@@ -178,19 +164,21 @@ async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, download
                             enviarProgreso('error', `${tipoRetencion.nombre}: se pidió ${periodoActual} y ATM devolvió archivos de ${resultado.periodoArchivoInesperado}. Revisar esos archivos.`);
                         }
 
+                        const hecha = consultaHecha(resultado);
+                        const avisar = (estado, mensaje) => avisarConsulta(estado, mensaje, tipoRetencion, periodoActual, hecha);
                         if (!resultado.success) {
                             // Descarga incompleta: ATM no entrego alguno de los dos
                             // archivos. No reintentamos (puede ser generacion de
                             // varios minutos), pero tiene que quedar a la vista.
-                            enviarProgreso('error', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.mensaje}. Bajaron ${resultado.archivosDescargados} de 2 archivo(s).`);
+                            avisar('error', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.mensaje}. Bajaron ${resultado.archivosDescargados} de 2 archivo(s).`);
                         } else if (resultado.registros === 0) {
-                            enviarProgreso('info', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.mensaje} ${resultado.alertMensaje || ''}`);
+                            avisar('info', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.mensaje} ${resultado.alertMensaje || ''}`);
                         } else if (resultado.files.length > 0) {
-                            enviarProgreso('info', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.archivosDescargados} archivo(s) descargado(s).`);
+                            avisar('info', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.archivosDescargados} archivo(s) descargado(s).`);
                         } else {
                             // Había registros pero no bajó ningún archivo: hay que avisar,
                             // si no queda como si el periodo no tuviera nada.
-                            enviarProgreso('error', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.registros} registro(s) pero no se descargó ningún archivo.`);
+                            avisar('error', `${tipoRetencion.nombre} (${periodoActual}): ${resultado.registros} registro(s) pero no se descargó ningún archivo.`);
                         }
 
                     } catch (errorTipo) {
@@ -206,7 +194,7 @@ async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, download
                         } else {
                             // Agotados los reintentos, reportar error y seguir con el próximo periodo
                             console.error(`[${tipoRetencion.nombre}] [${periodoActual}] ❌ Falló después de ${maxReintentos + 1} intentos`);
-                            enviarProgreso('error', `${tipoRetencion.nombre} (${periodoActual}): Error después de ${maxReintentos + 1} intentos - ${errorTipo.message}`);
+                            avisarConsulta('error', `${tipoRetencion.nombre} (${periodoActual}): Error después de ${maxReintentos + 1} intentos - ${errorTipo.message}`, tipoRetencion, periodoActual, false);
 
                             // Crear resultado de error para el informe
                             resultado = {
@@ -261,7 +249,6 @@ async function flujoDescargaRetenciones(credencialesATM, nombreUsuario, download
             mensaje: resumen.mensaje,
             files: todosLosArchivos,
             downloadDir: todosLosArchivos.length > 0 ? directorioBase : null,
-            periodos: listaPeriodos,
             detalles: detalles // ← Información detallada por sub-servicio y periodo
         };
 
