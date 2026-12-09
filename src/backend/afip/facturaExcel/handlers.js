@@ -10,11 +10,6 @@ const { getContribuyenteRepo } = require('../../cliente/contribuyenteStore.js');
 const { leerExcelFacturas } = require('./service/leerExcelFacturas.js');
 const { generarModeloExcel } = require('./service/modeloExcel.js');
 
-const hoyTexto = () => {
-    const d = new Date();
-    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-};
-
 function setupFacturaExcelHandlers(ipcMain, mainWindow, dialog, app) {
     const repo = getContribuyenteRepo();
 
@@ -65,7 +60,7 @@ function setupFacturaExcelHandlers(ipcMain, mainWindow, dialog, app) {
 
             const libro = new ExcelJS.Workbook();
             await libro.xlsx.readFile(ruta);
-            const { facturas, errores } = leerExcelFacturas(libro, { tipoEmisor: await tipoDelEmisor(cuit), hoy: hoyTexto() });
+            const { facturas, errores } = leerExcelFacturas(libro, { tipoEmisor: await tipoDelEmisor(cuit) });
             console.log(`[Facturar desde Excel] ${facturas.length} factura(s) leída(s), ${errores.length} error(es).`);
             return { success: true, facturas, errores };
         } catch (error) {
