@@ -1,6 +1,7 @@
 const observadorLogin = require('../../archivos_comunes/login/observadorLogin.js');
 const { emularFoco: emularFocoComun } = require('../../archivos_comunes/navegador/emularFoco.js');
 const emularFoco = (page) => emularFocoComun(page, 'loginATM');
+const { esperarPantallaLibreAtm } = require('./pantallaLibreAtm.js');
 
 /**
  * Acepta un dialog nativo sin romper el flujo si ya fue manejado.
@@ -234,10 +235,21 @@ async function postergarModalAtm(page, { id, nombre }, timeout) {
     } catch {
         return 'NO_APARECIO';
     }
+    // Esperar a que TERMINE de entrar (Bootstrap 3 le pone la clase "in" al arrancar la
+    // animación, que dura ~300ms). Cerrarlo antes deja el fondo oscuro puesto: tapa la
+    // página y el clic en "Abrir Oficina Virtual" no hace nada (se clavaba ahí).
+    try {
+        await page.waitForFunction((idModal) => {
+            const modal = document.getElementById(idModal);
+            return !!modal && modal.classList.contains('in');
+        }, { timeout: 2000 }, id);
+    } catch {
+        // Sin la clase "in" igual se intenta: la espera de abajo y la del fondo cubren el resto.
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
     console.log(`[postergarModalAtm] Apareció el modal de ${nombre}, apretando "Postergar"...`);
 
-    // Click del DOM (no del mouse): dispara onclick y data-dismiss aunque el modal
-    // todavía esté en la animación de entrada.
+    // Click del DOM (no del mouse): dispara onclick y data-dismiss.
     const clickeado = await page.evaluate((idModal) => {
         const modal = document.getElementById(idModal);
         const btn = modal && Array.from(modal.querySelectorAll('button'))
@@ -295,6 +307,11 @@ async function postergarModalesPostLogin(page) {
         for (const modal of MODALES_POSTERGABLES_ATM) {
             await postergarModalAtm(page, modal, 1000);
         }
+
+        // No alcanza con que el cartel se oculte: el fondo oscuro también se tiene que ir
+        // (si queda huérfano, se saca). Si no, el próximo clic del servicio cae sobre él.
+        const pantalla = await esperarPantallaLibreAtm(page, { timeout: 3000, etiqueta: 'postergarModalesPostLogin' });
+        console.log(`[postergarModalesPostLogin] Pantalla después de postergar: ${pantalla}`);
     } catch (error) {
         console.error('❌ [postergarModalesPostLogin] Error inesperado (se sigue igual):', error.message);
     }
