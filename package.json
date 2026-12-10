@@ -1,6 +1,6 @@
 {
   "name": "escritorio-contable",
-  "version": "4.0.10",
+  "version": "4.0.11",
   "main": "src/backend/home/main.js",
   "scripts": {
     "start": "electron .",
