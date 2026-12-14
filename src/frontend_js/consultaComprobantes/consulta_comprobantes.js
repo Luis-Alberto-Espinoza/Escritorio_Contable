@@ -99,8 +99,6 @@ window.inicializarConsultaComprobantes = () => {
             resetPdv('Error al cargar puntos de venta');
             mostrarPdvInfo(e.message || 'Error inesperado', 'error');
         }
-        // Redescubrir PDV desde AFIP queda para un sub-paso siguiente.
-        mostrarBtnRefrescar(false);
         actualizarEstadoBoton();
     }
 
@@ -287,7 +285,7 @@ window.inicializarConsultaComprobantes = () => {
         tablaBody.innerHTML = '';
         if (comprobantes.length === 0) {
             const tr = document.createElement('tr');
-            tr.innerHTML = '<td colspan="9" style="text-align:center; color:var(--v-texto-2, #7f8c8d); padding:20px;">No se encontraron comprobantes en el rango</td>';
+            tr.innerHTML = '<td colspan="10" style="text-align:center; color:var(--v-texto-2, #7f8c8d); padding:20px;">No se encontraron comprobantes en el rango</td>';
             tablaBody.appendChild(tr);
         } else {
             comprobantes.forEach((c, i) => {
@@ -297,6 +295,7 @@ window.inicializarConsultaComprobantes = () => {
                     c.tipoComprobante || '—',
                     c.puntoDeVenta || '—',
                     c.comprobanteNumero || '—',
+                    c.fechaEmision || '—',
                     c.periodoDesde || '—',
                     c.periodoHasta || '—',
                     c.cuitReceptor || '—',
