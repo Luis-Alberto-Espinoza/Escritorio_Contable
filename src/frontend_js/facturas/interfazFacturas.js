@@ -372,22 +372,32 @@ function trabarTipoContribuyente(letra) {
     if (nota) nota.hidden = !letra;
 }
 
-function letraDePdv(p) {
-    const sistema = normSistema(p.sistema);
-    if (sistema === 'factura en linea - responsable inscripto') return 'B';
-    if (sistema === 'factura en linea - monotributo') return 'C';
-    return null;
-}
-
 const normSistema = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-// La letra que va a salir depende del sistema del PDV (el backend decide igual):
-// mostrarla evita elegir a ciegas cuando todos tienen el mismo domicilio.
+// Único lugar con los sistemas de PDV que sabemos facturar: la letra que sale
+// y el texto que se muestra. letraDePdv y etiquetaPdv leen de acá, así no se
+// desincronizan si AFIP cambia un nombre.
+const TIPO_POR_SISTEMA = {
+    'factura en linea - responsable inscripto': { letra: 'B', texto: 'Responsable Inscripto (Factura B)' },
+    'factura en linea - monotributo': { letra: 'C', texto: 'Monotributo (Factura C)' }
+};
+
+const tipoDePdv = (p) => TIPO_POR_SISTEMA[normSistema(p.sistema)] || null;
+
+// 'B' | 'C' según el sistema del PDV; null si no lo conocemos.
+function letraDePdv(p) {
+    const tipo = tipoDePdv(p);
+    return tipo ? tipo.letra : null;
+}
+
+// Texto del PDV en el desplegable: "número — dirección — tipo".
+// La dirección (descripcion) va como en los otros servicios de facturación.
+// El tipo se suma porque la letra que sale depende del sistema del PDV (el
+// backend decide igual) y evita elegir a ciegas si varios comparten domicilio.
+// Lo que falte (dirección o tipo) simplemente no se muestra.
 function etiquetaPdv(p) {
-    const sistema = normSistema(p.sistema);
-    if (sistema === 'factura en linea - responsable inscripto') return `${p.numero} — Responsable Inscripto (Factura B)`;
-    if (sistema === 'factura en linea - monotributo') return `${p.numero} — Monotributo (Factura C)`;
-    return p.descripcion ? `${p.numero} — ${p.descripcion}` : p.numero;
+    const tipo = tipoDePdv(p);
+    return [p.numero, p.descripcion, tipo && tipo.texto].filter(Boolean).join(' — ');
 }
 
 // Aviso dentro del formulario, pegado al desplegable de PDV (null = sacarlo).
