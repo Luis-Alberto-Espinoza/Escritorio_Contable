@@ -5,10 +5,10 @@
  * ya que ambas acciones ocurren en la misma página.
  *
  * MODO 1 (sin periodosSeleccionados): Captura datos de todas las obligaciones
- * MODO 2 (con periodosSeleccionados): Hace click en los períodos seleccionados
+ * MODO 2 (con periodosSeleccionados): Tilda los períodos elegidos en su tabla y controla
  *
  * @param {Object} page - Página de Puppeteer
- * @param {Array<string>} periodosSeleccionados - Array de períodos seleccionados (ej: ["12/2025", "06/2025"])
+ * @param {Array<{periodo: string, tipo: string}>} periodosSeleccionados - ej: [{ periodo: "12/2025", tipo: "obligaciones" }]
  */
 async function ejecutar(page, periodosSeleccionados = null) {
     try {
@@ -379,93 +379,117 @@ async function capturarDatosDeTabla(page, tipoTabla) {
 }
 
 /**
- * Hace click en los checkboxes de los períodos seleccionados
+ * Deja tildadas en ARCA EXACTAMENTE las filas elegidas, en su tabla
+ * (Obligaciones o Intereses), y controla el resultado antes de seguir.
+ *
+ * No hace clic a ciegas: el clic INVIERTE la casilla, y ARCA puede traer filas
+ * ya tildadas o tildar filas solas (p. ej. los intereses al marcar la
+ * obligación). Por eso mira el estado de cada casilla justo antes de tocarla.
+ *
  * @param {Object} page - Página de Puppeteer
- * @param {Array<string>} periodosSeleccionados - Array de períodos (ej: ["12/2025"])
- * @param {string} tipoTabla - Tipo de tabla ('MONOTRIBUTO' o 'PROVINCIAL')
+ * @param {Array<{periodo: string, tipo: string}>} periodosSeleccionados - ej: [{ periodo: "12/2025", tipo: "intereses" }]
+ * @param {string} tipoTabla - Tipo de tabla ('MONOTRIBUTO' o 'PROVINCIAL'), solo para el mensaje de error
  */
 async function seleccionarPeriodos(page, periodosSeleccionados, tipoTabla) {
-    const resultado = await page.evaluate((periodos, tipo) => {
-        // 1. Buscar la tabla según el tipo
-        const tablas = Array.from(document.querySelectorAll('table'));
-        let tablaDatos = null;
+    // Compatibilidad: un período suelto (string) se toma como obligación
+    const elegidos = periodosSeleccionados.map(p =>
+        typeof p === 'string' ? { periodo: p, tipo: 'obligaciones' } : p
+    );
 
-        // Definir el texto a buscar según el tipo
-        const textoBusqueda = tipo === 'MONOTRIBUTO' ? 'MONOTRIBUTO - OBLIGACIONES' : 'OBLIGACIONES';
-
-        for (const tabla of tablas) {
-            const texto = tabla.textContent || '';
-            if (texto.includes(textoBusqueda)) {
-                let siguienteElemento = tabla.nextElementSibling;
-                while (siguienteElemento) {
-                    if (siguienteElemento.tagName === 'TABLE' &&
-                        siguienteElemento.textContent.includes('Período') &&
-                        siguienteElemento.textContent.includes('Importe')) {
-                        tablaDatos = siguienteElemento;
-                        break;
+    // Corre dentro de la página. modo 'ajustar' hace los clics; modo 'controlar' solo mira.
+    const recorrerTablas = (elegidosPagina, modo) => {
+        // Misma búsqueda de tablas que capturarDatosDeTabla
+        const tablaDespuesDe = (condicion) => {
+            for (const tabla of Array.from(document.querySelectorAll('table'))) {
+                if (!condicion(tabla.textContent || '')) continue;
+                let sig = tabla.nextElementSibling;
+                while (sig) {
+                    if (sig.tagName === 'TABLE' &&
+                        sig.textContent.includes('Período') &&
+                        sig.textContent.includes('Importe')) {
+                        return sig;
                     }
-                    siguienteElemento = siguienteElemento.nextElementSibling;
-                }
-                if (tablaDatos) break;
-            }
-        }
-
-        // Si no encontramos con el texto específico, buscar cualquier tabla con Período e Importe
-        if (!tablaDatos) {
-            for (const tabla of tablas) {
-                const texto = tabla.textContent || '';
-                if (texto.includes('Período') &&
-                    texto.includes('Importe') &&
-                    tabla.querySelector('input[type="checkbox"]')) {
-                    tablaDatos = tabla;
-                    break;
+                    sig = sig.nextElementSibling;
                 }
             }
-        }
+            return null;
+        };
 
-        if (!tablaDatos) {
-            throw new Error(`No se encontró la tabla de ${tipo}`);
-        }
+        const tablas = {
+            obligaciones: tablaDespuesDe(t => t.includes('OBLIGACIONES') && !t.includes('INTERESES')),
+            intereses: tablaDespuesDe(t => t.includes('DIFERENCIAS E INTERESES') || t.includes('INTERESES'))
+        };
 
-        // 2. Buscar y hacer click en las filas de los períodos seleccionados
-        const filas = Array.from(tablaDatos.querySelectorAll('tr'));
-        const clickeados = [];
+        const quiero = new Set(elegidosPagina.map(e => `${e.tipo}|${e.periodo}`));
+        const encontrados = new Set();
+        const sobran = [];   // tildadas que no se eligieron
+        const faltan = [];   // elegidas que no están tildadas
 
-        periodos.forEach(periodoSeleccionado => {
-            // Buscar la PRIMERA fila de este período (cualquier impuesto)
-            for (const fila of filas) {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length === 7) {
-                    const periodo = celdas[0].textContent.trim();
+        // Filas con casilla de cada tabla, con su período
+        const filasDe = (tipo) => {
+            const tabla = tablas[tipo];
+            if (!tabla) return [];
+            return Array.from(tabla.querySelectorAll('tr'))
+                .map(fila => ({ fila, checkbox: fila.querySelector('input[type="checkbox"]') }))
+                .filter(x => x.checkbox && x.fila.querySelector('td'))
+                .map(x => ({ ...x, periodo: x.fila.querySelector('td').textContent.trim() }));
+        };
 
-                    // Hacer click en la primera fila del período encontrada
-                    if (periodo === periodoSeleccionado) {
-                        const checkbox = fila.querySelector('input[type="checkbox"]');
-                        if (checkbox) {
-                            checkbox.click();
-                            clickeados.push(periodoSeleccionado);
-                            break; // Solo clickear UNA vez por período
-                        }
+        // Dos vueltas al ajustar: primero destildar lo que sobra, después tildar lo
+        // elegido. Se lee .checked justo antes de cada clic porque ARCA puede
+        // cambiar otras filas al reaccionar a un clic.
+        const vueltas = modo === 'ajustar' ? ['destildar', 'tildar'] : ['mirar'];
+        for (const vuelta of vueltas) {
+            for (const tipo of ['obligaciones', 'intereses']) {
+                for (const { checkbox, periodo } of filasDe(tipo)) {
+                    const clave = `${tipo}|${periodo}`;
+                    const debeEstar = quiero.has(clave);
+                    if (debeEstar) encontrados.add(clave);
+
+                    if (vuelta === 'destildar' && !debeEstar && checkbox.checked) checkbox.click();
+                    else if (vuelta === 'tildar' && debeEstar && !checkbox.checked) checkbox.click();
+                    else if (vuelta === 'mirar') {
+                        if (debeEstar && !checkbox.checked) faltan.push(`${periodo} (${tipo})`);
+                        if (!debeEstar && checkbox.checked) sobran.push(`${periodo} (${tipo})`);
                     }
                 }
             }
-        });
+        }
+
+        const noEncontrados = elegidosPagina
+            .filter(e => !encontrados.has(`${e.tipo}|${e.periodo}`))
+            .map(e => `${e.periodo} (${e.tipo})`);
 
         return {
-            periodosClickeados: clickeados.length,
-            periodosSolicitados: periodos.length
+            hayObligaciones: !!tablas.obligaciones,
+            hayIntereses: !!tablas.intereses,
+            noEncontrados,
+            faltan,
+            sobran
         };
-    }, periodosSeleccionados, tipoTabla);
+    };
 
-    // Validar que se hicieron todos los clicks
-    if (resultado.periodosClickeados !== resultado.periodosSolicitados) {
-        throw new Error(
-            `Solo se pudieron seleccionar ${resultado.periodosClickeados} de ${resultado.periodosSolicitados} períodos`
-        );
+    const ajuste = await page.evaluate(recorrerTablas, elegidos, 'ajustar');
+
+    if (!ajuste.hayObligaciones && !ajuste.hayIntereses) {
+        throw new Error(`No se encontró la tabla de ${tipoTabla}`);
+    }
+    if (ajuste.noEncontrados.length > 0) {
+        throw new Error(`No se encontraron en ARCA: ${ajuste.noEncontrados.join(', ')}`);
     }
 
-    // Esperar a que se procesen los clicks
+    // Esperar a que ARCA procese los clics y controlar el estado final
     await new Promise(resolve => setTimeout(resolve, 1000));
+    const control = await page.evaluate(recorrerTablas, elegidos, 'controlar');
+
+    if (control.faltan.length > 0 || control.sobran.length > 0) {
+        const partes = [];
+        if (control.faltan.length) partes.push(`quedaron sin tildar: ${control.faltan.join(', ')}`);
+        if (control.sobran.length) partes.push(`quedaron tildados sin elegirlos: ${control.sobran.join(', ')}`);
+        throw new Error(`La selección en ARCA no coincide con la elegida (${partes.join('; ')}). No se generó el VEP.`);
+    }
+
+    console.log(`  ✅ Selección controlada en ARCA: ${elegidos.map(e => `${e.periodo} (${e.tipo})`).join(', ')}`);
 }
 
 /**

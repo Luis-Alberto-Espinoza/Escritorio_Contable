@@ -14,7 +14,7 @@ const paso_10_descargarPDF = require('../codigoXpagina/paso_10_descargarPDF.js')
  * @param {Object} page - Página de Puppeteer
  * @param {Object} usuario - Datos del usuario
  * @param {Object} medioPago - Medio de pago seleccionado
- * @param {Array<string>} periodosSeleccionados - Períodos seleccionados por el usuario (opcional)
+ * @param {Array<{periodo: string, tipo: string}>} periodosSeleccionados - Períodos elegidos, con su tabla ('obligaciones' | 'intereses') (opcional)
  * @param {string} downloadsPath - Ruta base para guardar los archivos descargados
  * @returns {Object} Resultado del proceso
  */
@@ -23,7 +23,7 @@ async function ejecutarFlujoVEP(page, usuario, medioPago, periodosSeleccionados 
     console.log(`   Usuario: ${usuario.nombre} (${usuario.cuit})`);
     console.log(`   Medio de pago: ${medioPago.nombre} (${medioPago.id})`);
     if (periodosSeleccionados) {
-        console.log(`   Períodos seleccionados: ${periodosSeleccionados.join(', ')}`);
+        console.log(`   Períodos seleccionados: ${periodosSeleccionados.map(p => `${p.periodo} (${p.tipo})`).join(', ')}`);
     }
 
     try {

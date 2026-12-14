@@ -113,19 +113,20 @@ const EstadoVEP = {
     },
 
     /**
-     * Obtiene los períodos seleccionados de un cliente como strings únicos.
-     * (Para el backend, que espera una lista de períodos sin distinguir tabla.)
+     * Obtiene los períodos seleccionados de un cliente con su tabla.
+     * El backend necesita el tipo para tildar en ARCA la tabla correcta
+     * (Obligaciones o Intereses); sin él, los intereses quedaban sin tildar.
      * @param {string} clienteId - ID del cliente
-     * @returns {Array<string>}
+     * @returns {Array<{periodo: string, tipo: string}>}
      */
     obtenerPeriodosCliente(clienteId) {
         const sel = this.periodosSeleccionados[clienteId] || [];
-        return [...new Set(sel.map(p => p.periodo))];
+        return sel.map(p => ({ periodo: p.periodo, tipo: p.tipo }));
     },
 
     /**
      * Recopila todos los clientes con períodos seleccionados
-     * @returns {Object} Objeto { clienteId: [periodos], ... }
+     * @returns {Object} Objeto { clienteId: [{ periodo, tipo }], ... }
      */
     recopilarSelecciones() {
         const selecciones = {};

@@ -829,11 +829,14 @@ function preservarPeriodosNoGenerados(requierenSeleccion, periodosGenerados, ids
             continue;
         }
 
+        // Cada generado viene como { periodo, tipo }: se quita solo de SU tabla
         const generados = periodosGenerados[clienteId] || [];
-        const sinGenerados = (lista) => (lista || []).filter(p => !generados.includes(p.periodo));
+        const sinGenerados = (lista, tipo) => (lista || []).filter(
+            p => !generados.some(g => g.periodo === p.periodo && g.tipo === tipo)
+        );
 
-        const obligaciones = sinGenerados(cliente.periodos && cliente.periodos.obligaciones);
-        const intereses = sinGenerados(cliente.periodos && cliente.periodos.intereses);
+        const obligaciones = sinGenerados(cliente.periodos && cliente.periodos.obligaciones, 'obligaciones');
+        const intereses = sinGenerados(cliente.periodos && cliente.periodos.intereses, 'intereses');
 
         // Solo conservar el cliente si todavía le quedan períodos sin generar
         if (obligaciones.length + intereses.length > 0) {
