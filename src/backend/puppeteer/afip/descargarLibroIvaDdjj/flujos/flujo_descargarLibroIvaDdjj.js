@@ -4,6 +4,7 @@
 //   en el rango (la original y TODAS las rectificativas, aunque haya varias del mismo período)
 //   → por fila, sus dos PDF:
 //     Libro IVA:   Acuse (Seti, pestaña nueva) + Vista Previa (el ojo, IVA Simple)
+//                  + presentación F.2083 (botón Presentación)
 //                  + si se pidió, Excel (Resumen, Compras, Ventas, Control) con el zip del botón XML.
 //     DDJJ de IVA: Acuse (Seti, pestaña nueva) + Formulario (solo F.2051; los viejos no lo
 //                  tienen: se avisa, no es error).
@@ -126,6 +127,15 @@ async function procesarCliente(page, trabajo, downloadsPath, avisar, seCerro) {
                         } catch (e) {
                             if (seCerro()) return null;
                             t.fallas.push(`${titulo}: vista previa (${e.message})`);
+                        }
+                        if (vista) {
+                            try {
+                                if (!vista.presentacion) throw new Error(vista.errorPresentacion || 'no se pudo bajar');
+                                await guardar(tipo, fila, 'Formulario', vista.presentacion);
+                            } catch (e) {
+                                if (seCerro()) return null;
+                                t.fallas.push(`${titulo}: presentación F.2083 (${e.message})`);
+                            }
                         }
                         if (vista && trabajo.excel) {
                             try {

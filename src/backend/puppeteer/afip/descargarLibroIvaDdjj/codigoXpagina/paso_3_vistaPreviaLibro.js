@@ -102,11 +102,12 @@ async function ponerEncabezado(liva, nombre, cuit) {
     }, texto);
 }
 
-const URL_ZIP = 'descargarPresentacionZIPNew.do?s=false';
-const TIMEOUT_ZIP = 2 * 60000;
+const URL_ZIP = 'descargarPresentacionZIPNew.do?s=false';            // botón XML
+const URL_PRESENTACION = 'descargarFormularioPresentacion.do';     // botón Presentación (F.2083)
+const TIMEOUT_DESCARGA = 2 * 60000;
 
-/** El zip del botón XML de la presentación abierta en IVA Simple. */
-async function bajarZip(liva) {
+/** Pide desde la página (con la sesión de IVA Simple) la misma dirección que usa el botón. */
+async function bajarDeLaPagina(liva, url) {
     const base64 = await liva.evaluate(async (url, timeout) => {
         const ctrl = new AbortController();
         const reloj = setTimeout(() => ctrl.abort(), timeout);
@@ -120,10 +121,22 @@ async function bajarZip(liva) {
         } finally {
             clearTimeout(reloj);
         }
-    }, URL_ZIP, TIMEOUT_ZIP);
-    const zip = Buffer.from(base64, 'base64');
+    }, url, TIMEOUT_DESCARGA);
+    return Buffer.from(base64, 'base64');
+}
+
+/** El zip del botón XML de la presentación abierta en IVA Simple. */
+async function bajarZip(liva) {
+    const zip = await bajarDeLaPagina(liva, URL_ZIP);
     if (zip.length < 4 || zip[0] !== 0x50 || zip[1] !== 0x4b) throw new Error('el botón XML no devolvió un zip');
     return zip;
+}
+
+/** El PDF del botón Presentación (formulario F.2083, la DDJJ del Libro IVA Digital). */
+async function bajarPresentacion(liva) {
+    const pdf = await bajarDeLaPagina(liva, URL_PRESENTACION);
+    if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('el botón Presentación no devolvió un PDF');
+    return pdf;
 }
 
 /**
@@ -133,7 +146,8 @@ async function bajarZip(liva) {
  * @param {Object} fila  de abrirLista
  * @param {(msg: string) => void} avisar
  * @param {{conZip?: boolean}} [opciones]  conZip: bajar también el zip del botón XML (para el Excel)
- * @returns {Promise<{pdf: Buffer, zip?: Buffer, errorZip?: string, numeroSecuencia: number|null}>}
+ * @returns {Promise<{pdf: Buffer, presentacion?: Buffer, errorPresentacion?: string,
+ *          zip?: Buffer, errorZip?: string, numeroSecuencia: number|null}>}
  *          numeroSecuencia: el de `datosPresentacion` (para confirmar que el zip es de esta presentación)
  */
 async function descargarVistaPrevia(portal, cuit, nombre, fila, avisar, { conZip = false } = {}) {
@@ -143,7 +157,14 @@ async function descargarVistaPrevia(portal, cuit, nombre, fila, avisar, { conZip
     await esperarVistaPrevia(liva);
     const info = await verificarLibro(liva, cuit, fila);
     await esperar(1000);   // que terminen de dibujarse las tablas consolidadas
-    // El zip primero: imprimir agrega la línea del encabezado, el zip no depende de la pantalla.
+    // Presentación y zip primero: imprimir agrega la línea del encabezado, ellos no dependen de la pantalla.
+    let presentacion, errorPresentacion;
+    avisar('Bajando la presentación (F.2083)…');
+    try {
+        presentacion = await bajarPresentacion(liva);
+    } catch (e) {
+        errorPresentacion = e.message;
+    }
     let zip, errorZip;
     if (conZip) {
         avisar('Bajando el libro completo (botón XML)…');
@@ -155,7 +176,7 @@ async function descargarVistaPrevia(portal, cuit, nombre, fila, avisar, { conZip
     }
     await ponerEncabezado(liva, nombre, cuit);
     const pdf = await imprimirPagina(liva);
-    return { pdf, zip, errorZip, numeroSecuencia: info.numeroSecuencia };
+    return { pdf, presentacion, errorPresentacion, zip, errorZip, numeroSecuencia: info.numeroSecuencia };
 }
 
 module.exports = { descargarVistaPrevia };

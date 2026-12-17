@@ -178,7 +178,7 @@ window.inicializarModuloDescargarLibroIvaDdjj = () => {
             confirmar: (d) => ({
                 title: 'Descargar Libro IVA y DDJJ de IVA (Portal IVA)',
                 message: (d.sonRestantes ? 'Solo los que quedaron sin salir (cancelados, con error o parciales).\n\n' : '')
-                    + `Del Libro IVA se baja el acuse y la vista previa (y el Excel, si está marcado); de la DDJJ, el acuse y el formulario. ${d.trabajos.length} cliente(s):\n\n - `
+                    + `Del Libro IVA se baja el acuse, la vista previa y la presentación (y el Excel, si está marcado); de la DDJJ, el acuse y el formulario. ${d.trabajos.length} cliente(s):\n\n - `
                     + d.trabajos.map(t => `${t.nombre}: ${queBaja(t)}, ${rango(t)}`).join('\n - ')
             }),
             rueda: { servicio: 'ARCA', subservicio: 'Descargar Libro IVA y DDJJ de IVA (Portal IVA)', mensaje: 'Iniciando sesión en AFIP…' },
