@@ -11,8 +11,9 @@ const EstadoVEP = {
     errores: [],
 
     // Selecciones del usuario
-    periodosSeleccionados: {}, // { clienteId: [periodo1, periodo2, ...] }
+    periodosSeleccionados: {}, // { clienteId: [{ solapa, tipo, periodo }, ...] }
     clientesExcluidos: new Set(), // Set de clienteIds excluidos
+    solapaActiva: {}, // { clienteId: 'AM' | 'PROV' } solapa que el usuario dejó abierta
 
     // Datos originales
     usuariosOriginales: [],
@@ -36,35 +37,38 @@ const EstadoVEP = {
 
     /**
      * Agrega un período seleccionado para un cliente.
-     * La selección se guarda por (tipo, período) para que las tablas de
-     * OBLIGACIONES e INTERESES sean independientes aunque compartan períodos.
+     * La selección se guarda por (solapa, tipo, período): cada solapa de ARCA
+     * (AM / PROV) y cada tabla (OBLIGACIONES / INTERESES) son independientes
+     * aunque compartan períodos.
      * @param {string} clienteId - ID del cliente
      * @param {string} periodo - Período seleccionado
      * @param {string} tipo - 'obligaciones' | 'intereses'
+     * @param {string} solapa - 'AM' | 'PROV'
      */
-    agregarSeleccionPeriodo(clienteId, periodo, tipo = 'obligaciones') {
+    agregarSeleccionPeriodo(clienteId, periodo, tipo = 'obligaciones', solapa = 'AM') {
         if (!this.periodosSeleccionados[clienteId]) {
             this.periodosSeleccionados[clienteId] = [];
         }
 
         const yaEsta = this.periodosSeleccionados[clienteId].some(
-            p => p.periodo === periodo && p.tipo === tipo
+            p => p.periodo === periodo && p.tipo === tipo && p.solapa === solapa
         );
         if (!yaEsta) {
-            this.periodosSeleccionados[clienteId].push({ periodo, tipo });
+            this.periodosSeleccionados[clienteId].push({ solapa, tipo, periodo });
         }
     },
 
     /**
-     * Quita un período seleccionado de un cliente (por tipo).
+     * Quita un período seleccionado de un cliente (por solapa y tipo).
      * @param {string} clienteId - ID del cliente
      * @param {string} periodo - Período a quitar
      * @param {string} tipo - 'obligaciones' | 'intereses'
+     * @param {string} solapa - 'AM' | 'PROV'
      */
-    quitarSeleccionPeriodo(clienteId, periodo, tipo = 'obligaciones') {
+    quitarSeleccionPeriodo(clienteId, periodo, tipo = 'obligaciones', solapa = 'AM') {
         if (this.periodosSeleccionados[clienteId]) {
             this.periodosSeleccionados[clienteId] = this.periodosSeleccionados[clienteId]
-                .filter(p => !(p.periodo === periodo && p.tipo === tipo));
+                .filter(p => !(p.periodo === periodo && p.tipo === tipo && p.solapa === solapa));
 
             // Si no quedan períodos, eliminar la entrada
             if (this.periodosSeleccionados[clienteId].length === 0) {
@@ -78,11 +82,23 @@ const EstadoVEP = {
      * @param {string} clienteId - ID del cliente
      * @param {string} periodo - Período
      * @param {string} tipo - 'obligaciones' | 'intereses'
+     * @param {string} solapa - 'AM' | 'PROV'
      * @returns {boolean}
      */
-    estaPeriodoSeleccionado(clienteId, periodo, tipo) {
+    estaPeriodoSeleccionado(clienteId, periodo, tipo, solapa = 'AM') {
         const sel = this.periodosSeleccionados[clienteId] || [];
-        return sel.some(p => p.periodo === periodo && p.tipo === tipo);
+        return sel.some(p => p.periodo === periodo && p.tipo === tipo && p.solapa === solapa);
+    },
+
+    /**
+     * Cuántos períodos tiene tildados un cliente en una solapa (para el título de la solapa).
+     * @param {string} clienteId - ID del cliente
+     * @param {string} solapa - 'AM' | 'PROV'
+     * @returns {number}
+     */
+    contarSeleccionadosSolapa(clienteId, solapa) {
+        const sel = this.periodosSeleccionados[clienteId] || [];
+        return sel.filter(p => p.solapa === solapa).length;
     },
 
     /**
@@ -113,20 +129,19 @@ const EstadoVEP = {
     },
 
     /**
-     * Obtiene los períodos seleccionados de un cliente con su tabla.
-     * El backend necesita el tipo para tildar en ARCA la tabla correcta
-     * (Obligaciones o Intereses); sin él, los intereses quedaban sin tildar.
+     * Obtiene los períodos seleccionados de un cliente con su solapa y tabla.
+     * El backend necesita las dos para tildar en ARCA la casilla correcta.
      * @param {string} clienteId - ID del cliente
-     * @returns {Array<{periodo: string, tipo: string}>}
+     * @returns {Array<{solapa: string, tipo: string, periodo: string}>}
      */
     obtenerPeriodosCliente(clienteId) {
         const sel = this.periodosSeleccionados[clienteId] || [];
-        return sel.map(p => ({ periodo: p.periodo, tipo: p.tipo }));
+        return sel.map(p => ({ solapa: p.solapa, tipo: p.tipo, periodo: p.periodo }));
     },
 
     /**
      * Recopila todos los clientes con períodos seleccionados
-     * @returns {Object} Objeto { clienteId: [{ periodo, tipo }], ... }
+     * @returns {Object} Objeto { clienteId: [{ solapa, tipo, periodo }], ... }
      */
     recopilarSelecciones() {
         const selecciones = {};
@@ -182,6 +197,7 @@ const EstadoVEP = {
         this.errores = [];
         this.periodosSeleccionados = {};
         this.clientesExcluidos.clear();
+        this.solapaActiva = {};
         this.usuariosOriginales = [];
         this.visible = true;
 

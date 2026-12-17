@@ -1,23 +1,31 @@
 /**
- * PASO 4: Seleccionar "Autónomos y Monotributistas" y capturar/seleccionar obligaciones
+ * PASO 4: Capturar / seleccionar obligaciones en las solapas de CCMA
  *
- * Este paso fusiona la selección de la sección y el procesamiento de obligaciones
- * ya que ambas acciones ocurren en la misma página.
+ * La página de CCMA tiene dos solapas con deuda (más Servicio Doméstico, que no
+ * se usa acá):
+ *   - AM:   "Autónomos y Monotributistas"     (div #divAM,   casillas check_mon_* / check_aut_*)
+ *   - PROV: "Monotrib. componente subnacional" (div #divPROV, casillas check_pcia_*)
+ * Las dos vienen cargadas en el HTML aunque se vea una sola, y comparten el
+ * formulario: lo tildado en ambas sale en UN solo VEP. Por eso se leen las dos
+ * sin cambiar de solapa, y cada fila se identifica por el NOMBRE de su casilla
+ * (…_capital = obligación, …_interes = interés) dentro del div de su solapa.
  *
- * MODO 1 (sin periodosSeleccionados): Captura datos de todas las obligaciones
- * MODO 2 (con periodosSeleccionados): Tilda los períodos elegidos en su tabla y controla
+ * MODO 1 (sin periodosSeleccionados): captura los datos de las dos solapas
+ * MODO 2 (con periodosSeleccionados): tilda lo elegido en su solapa y tabla, y controla
  *
  * @param {Object} page - Página de Puppeteer
- * @param {Array<{periodo: string, tipo: string}>} periodosSeleccionados - ej: [{ periodo: "12/2025", tipo: "obligaciones" }]
+ * @param {Array<{solapa: string, tipo: string, periodo: string}>} periodosSeleccionados
+ *        ej: [{ solapa: "PROV", tipo: "intereses", periodo: "11/2026" }]
  */
+
+// Divs de cada solapa en la página de ARCA
+const SOLAPAS = { AM: 'divAM', PROV: 'divPROV' };
+
 async function ejecutar(page, periodosSeleccionados = null) {
     try {
-        // PARTE 1: Seleccionar sección (intentar sAM primero, luego sPROV)
-        console.log("  → Intentando seleccionar 'Autónomos y Monotributistas' (sAM)...");
+        // PARTE 1: Mostrar la solapa "Autónomos y Monotributistas" (como entra el usuario)
+        console.log("  → Seleccionando 'Autónomos y Monotributistas' (sAM)...");
 
-        let tipoTabla = null;
-
-        // Intentar primero con sAM
         const clickedSAM = await page.evaluate(() => {
             const celda = document.getElementById('sAM');
             if (celda) {
@@ -31,159 +39,77 @@ async function ejecutar(page, periodosSeleccionados = null) {
             throw new Error('No se encontró la celda de Autónomos y Monotributistas (sAM)');
         }
 
-        console.log("  → Click en sAM realizado. Esperando tablas...");
-
-        // Esperar con polling hasta que aparezca la tabla (máx 10 segundos)
-        const tablaEnDivAM = await page.evaluate(() => {
+        // Esperar (máx 10 s) a que alguna de las dos solapas tenga su tabla de deuda.
+        // No importa cuál se vea: las dos vienen cargadas en el HTML.
+        console.log("  → Esperando tablas de deuda (AM y componente subnacional)...");
+        const hayTablas = await page.evaluate((divs) => {
             return new Promise((resolve) => {
                 let intentos = 0;
-                const maxIntentos = 40; // 40 intentos x 250ms = 10 segundos
-
                 const verificar = () => {
-                    const divAM = document.getElementById('divAM');
-
-                    // Verificar que el div esté VISIBLE
-                    if (divAM && window.getComputedStyle(divAM).display !== 'none') {
-                        // Buscar tabla solo dentro del div visible
-                        const tablas = Array.from(divAM.querySelectorAll('table'));
-                        for (const tabla of tablas) {
-                            const texto = tabla.textContent || '';
-                            if (texto.includes('MONOTRIBUTO - OBLIGACIONES') ||
-                                texto.includes('AUTONOMOS') ||
-                                texto.includes('Período')) {
-                                resolve(true);
-                                return;
-                            }
-                        }
-                    }
-
-                    intentos++;
-                    if (intentos >= maxIntentos) {
-                        resolve(false);
-                    } else {
-                        setTimeout(verificar, 250);
-                    }
+                    const hay = divs.some(id => {
+                        const div = document.getElementById(id);
+                        return div && Array.from(div.querySelectorAll('table'))
+                            .some(t => (t.textContent || '').includes('Período'));
+                    });
+                    if (hay) return resolve(true);
+                    if (++intentos >= 40) return resolve(false); // 40 x 250 ms
+                    setTimeout(verificar, 250);
                 };
-
                 verificar();
             });
-        });
+        }, Object.values(SOLAPAS));
 
-        if (tablaEnDivAM) {
-            console.log("  ✅ Tabla de MONOTRIBUTO encontrada en divAM");
-            tipoTabla = 'MONOTRIBUTO';
-        } else {
-            // Si no hay tabla visible en divAM, intentar con sPROV
-            console.log("  ⚠ No se encontró tabla visible en divAM. Intentando con Provincial (sPROV)...");
-
-            const clickedSPROV = await page.evaluate(() => {
-                const celda = document.getElementById('sPROV');
-                if (celda) {
-                    celda.click();
-                    return true;
-                }
-                return false;
-            });
-
-            if (!clickedSPROV) {
-                throw new Error('No se encontró la celda de Provincial (sPROV)');
-            }
-
-            console.log("  → Click en sPROV realizado. Esperando tablas...");
-
-            // Esperar con polling hasta que aparezca la tabla (máx 10 segundos)
-            const tablaEnDivPROV = await page.evaluate(() => {
-                return new Promise((resolve) => {
-                    let intentos = 0;
-                    const maxIntentos = 40; // 40 intentos x 250ms = 10 segundos
-
-                    const verificar = () => {
-                        const divPROV = document.getElementById('divPROV');
-
-                        if (divPROV && window.getComputedStyle(divPROV).display !== 'none') {
-                            const tablas = Array.from(divPROV.querySelectorAll('table'));
-                            for (const tabla of tablas) {
-                                const texto = tabla.textContent || '';
-                                if (texto.includes('MONOTRIBUTO - OBLIGACIONES') ||
-                                    texto.includes('AUTONOMOS') ||
-                                    texto.includes('Período')) {
-                                    resolve(true);
-                                    return;
-                                }
-                            }
-                        }
-
-                        intentos++;
-                        if (intentos >= maxIntentos) {
-                            resolve(false);
-                        } else {
-                            setTimeout(verificar, 250);
-                        }
-                    };
-
-                    verificar();
-                });
-            });
-
-            if (!tablaEnDivPROV) {
-                // ===== NO ES UN ERROR: El cliente no tiene deuda =====
-                // Si no se encuentran tablas de obligaciones, significa que el cliente
-                // está al día con sus obligaciones y no tiene deuda pendiente
-                console.log("  ✅ No se encontraron tablas de deuda - Cliente sin deuda pendiente");
-                return {
-                    success: true,
-                    sinDeuda: true,
-                    message: 'El cliente no tiene deuda pendiente'
-                };
-            }
-
-            console.log("  ✅ Tabla de MONOTRIBUTO encontrada en divPROV");
-            tipoTabla = 'PROVINCIAL';
-        }
-
-        // PARTE 2: Capturar datos o seleccionar períodos
-
-        // MODO 1: Capturar datos (primera pasada)
-        if (!periodosSeleccionados) {
-            console.log(`  → Capturando datos de obligaciones (${tipoTabla})...`);
-            const datosCapturados = await capturarDatosDeTabla(page, tipoTabla);
-
-            if (!datosCapturados ||
-                (!datosCapturados.obligaciones?.length && !datosCapturados.intereses?.length)) {
-                // ===== NO ES UN ERROR: El cliente no tiene deuda =====
-                // La tabla existe pero no contiene obligaciones ni intereses pendientes
-                console.log("  ✅ Tabla sin obligaciones - Cliente sin deuda pendiente");
-                return {
-                    success: true,
-                    sinDeuda: true,
-                    message: 'El cliente no tiene deuda pendiente'
-                };
-            }
-
-            const totalObligaciones = datosCapturados.obligaciones?.length || 0;
-            const totalIntereses = datosCapturados.intereses?.length || 0;
-
-            console.log(`  ✅ Paso 4 completado:`);
-            console.log(`     - Obligaciones: ${totalObligaciones} períodos`);
-            console.log(`     - Intereses: ${totalIntereses} períodos`);
-
-            // Siempre requiere selección del usuario (mostrar modal con ambas tablas)
-            console.log(`  → Requiere selección del usuario. Mostrando modal...`);
+        if (!hayTablas) {
+            // ===== NO ES UN ERROR: el cliente no tiene deuda =====
+            console.log("  ✅ No se encontraron tablas de deuda - Cliente sin deuda pendiente");
             return {
                 success: true,
-                requiereSeleccion: true,
-                periodos: datosCapturados  // Ahora es { obligaciones: [...], intereses: [...] }
+                sinDeuda: true,
+                message: 'El cliente no tiene deuda pendiente'
             };
         }
 
-        // MODO 2: Hacer click en períodos seleccionados (segunda pasada)
+        // MODO 1: Capturar datos (primera pasada)
+        if (!periodosSeleccionados) {
+            console.log("  → Capturando obligaciones e intereses de las dos solapas...");
+            const datosCapturados = await capturarDatos(page);
+
+            if (!datosCapturados.obligaciones.length && !datosCapturados.intereses.length) {
+                // ===== NO ES UN ERROR: tablas sin filas pendientes =====
+                console.log("  ✅ Tablas sin obligaciones - Cliente sin deuda pendiente");
+                return {
+                    success: true,
+                    sinDeuda: true,
+                    message: 'El cliente no tiene deuda pendiente'
+                };
+            }
+
+            const cuenta = (lista, solapa) => lista.filter(p => p.solapa === solapa).length;
+            console.log(`  ✅ Paso 4 completado:`);
+            for (const solapa of Object.keys(SOLAPAS)) {
+                console.log(`     - ${solapa}: ${cuenta(datosCapturados.obligaciones, solapa)} período(s) de obligaciones, ` +
+                    `${cuenta(datosCapturados.intereses, solapa)} de intereses`);
+            }
+
+            // Siempre requiere selección del usuario
+            return {
+                success: true,
+                requiereSeleccion: true,
+                periodos: datosCapturados  // { obligaciones: [{ solapa, periodo, filas }], intereses: [...] }
+            };
+        }
+
+        // MODO 2: Tildar lo elegido (segunda pasada)
         console.log(`  → Seleccionando ${periodosSeleccionados.length} período(s)...`);
-        await seleccionarPeriodos(page, periodosSeleccionados, tipoTabla);
+        await seleccionarPeriodos(page, periodosSeleccionados);
 
-        // Habilitar el botón correspondiente
-        await habilitarBoton(page, tipoTabla);
+        // Habilitar el botón de cada solapa con algo elegido
+        const solapasElegidas = [...new Set(periodosSeleccionados.map(p => p.solapa))];
+        for (const solapa of solapasElegidas) {
+            await habilitarBoton(page, solapa);
+        }
 
-        // Esperar a que la página procese la selección y habilite el botón siguiente
+        // Esperar a que la página procese la selección
         console.log("  → Esperando que la página se actualice...");
         await new Promise(resolve => setTimeout(resolve, 2000));
 
@@ -204,275 +130,137 @@ async function ejecutar(page, periodosSeleccionados = null) {
 }
 
 /**
- * Captura datos de todas las obligaciones de la tabla (MONOTRIBUTO o PROVINCIAL)
+ * Captura obligaciones e intereses de las dos solapas.
  * @param {Object} page - Página de Puppeteer
- * @param {string} tipoTabla - Tipo de tabla ('MONOTRIBUTO' o 'PROVINCIAL')
- * @returns {Array} Array de períodos con sus filas
+ * @returns {Promise<{obligaciones: Array, intereses: Array}>}
+ *          Cada item: { solapa: 'AM'|'PROV', periodo: 'MM/AAAA', filas: [{ impuesto, concepto, subconcepto, categoria, importe }] }
  */
-async function capturarDatosDeTabla(page, tipoTabla) {
-    return await page.evaluate((tipo) => {
-        // Helper: Extraer datos de una tabla específica
-        const extraerDatosTabla = (tablaDatos, tipoConcepto) => {
-            const filas = Array.from(tablaDatos.querySelectorAll('tr'));
-            const filasDeDatos = filas.filter(fila => {
-                const celdas = fila.querySelectorAll('td');
-                return fila.querySelector('input[type="checkbox"]');
-            });
+async function capturarDatos(page) {
+    return await page.evaluate((solapas) => {
+        const obligaciones = [];
+        const intereses = [];
 
-            const mapaPeriodos = {};
+        for (const [solapa, divId] of Object.entries(solapas)) {
+            const div = document.getElementById(divId);
+            if (!div) continue;
 
-            filasDeDatos.forEach(filaTabla => {
-                const celdas = Array.from(filaTabla.querySelectorAll('td'));
-                const periodo = celdas[0].textContent.trim();
+            // Agrupar por período, respetando el orden en que los muestra ARCA
+            const grupos = { obligaciones: new Map(), intereses: new Map() };
 
-                // Detectar el número de columnas para saber qué datos extraer
-                const numColumnas = celdas.length;
+            for (const checkbox of div.querySelectorAll('input[type="checkbox"]')) {
+                const nombre = checkbox.name || '';
+                const tipo = /_capital$/.test(nombre) ? 'obligaciones'
+                    : /_interes$/.test(nombre) ? 'intereses' : null;
+                if (!tipo) continue;
 
-                let impuesto, categoria, importe, concepto, subconcepto;
+                const fila = checkbox.closest('tr');
+                const celdas = fila ? Array.from(fila.querySelectorAll('td')) : [];
+                if (celdas.length < 5) continue;
 
-                if (numColumnas === 7) {
-                    // Tabla de OBLIGACIONES: Período, Impuesto, Concepto, SubConcepto, Categoría, Importe, Selección
-                    impuesto = celdas[1].textContent.trim();
-                    concepto = celdas[2].textContent.trim();
-                    subconcepto = celdas[3].textContent.trim();
-                    categoria = celdas[4].textContent.trim();
-                    importe = celdas[5].textContent.trim();
-                } else if (numColumnas === 6) {
-                    // Tabla de INTERESES: Período, Impuesto, Concepto, Subcpto, Importe, Selección
-                    impuesto = celdas[1].textContent.trim();
-                    concepto = celdas[2].textContent.trim();
-                    subconcepto = celdas[3].textContent.trim();
-                    categoria = '-';
-                    importe = celdas[4].textContent.trim();
-                }
+                const texto = i => (celdas[i] ? celdas[i].textContent.trim() : '');
+                const periodo = texto(0);
 
-                if (!mapaPeriodos[periodo]) {
-                    mapaPeriodos[periodo] = {
-                        periodo: periodo,
-                        obligaciones: [],
-                        intereses: []
-                    };
-                }
-
-                // Convertir formato US a ARG
-                const importeFormateado = importe
-                    .replace(/,/g, 'TEMP')
-                    .replace(/\./g, ',')
-                    .replace(/TEMP/g, '.');
-
-                const fila = {
-                    impuesto: impuesto,
-                    concepto: concepto,
-                    subconcepto: subconcepto,
-                    categoria: categoria,
-                    importe: importeFormateado
+                // OBLIGACIONES: Período, Impuesto, Concepto, SubConcepto, Categoría, Importe, Selección (7)
+                // INTERESES:    Período, Impuesto, Concepto, Subcpto, Importe, Selección (6)
+                const importe = texto(celdas.length - 2);
+                const filaDatos = {
+                    impuesto: texto(1),
+                    concepto: texto(2),
+                    subconcepto: texto(3),
+                    categoria: celdas.length >= 7 ? texto(4) : '-',
+                    // Formato US de ARCA (29,790.79) a ARG (29.790,79)
+                    importe: importe
+                        .replace(/,/g, 'TEMP')
+                        .replace(/\./g, ',')
+                        .replace(/TEMP/g, '.')
                 };
 
-                // Agregar a la categoría correspondiente
-                if (tipoConcepto === 'obligaciones') {
-                    mapaPeriodos[periodo].obligaciones.push(fila);
-                } else {
-                    mapaPeriodos[periodo].intereses.push(fila);
-                }
-            });
-
-            return mapaPeriodos;
-        };
-
-        // 1. Buscar AMBAS tablas: Obligaciones e Intereses
-        const tablas = Array.from(document.querySelectorAll('table'));
-        let tablaObligaciones = null;
-        let tablaIntereses = null;
-
-        // Buscar tabla de OBLIGACIONES
-        for (const tabla of tablas) {
-            const texto = tabla.textContent || '';
-            if (texto.includes('OBLIGACIONES') && !texto.includes('INTERESES')) {
-                let siguienteElemento = tabla.nextElementSibling;
-                while (siguienteElemento) {
-                    if (siguienteElemento.tagName === 'TABLE' &&
-                        siguienteElemento.textContent.includes('Período') &&
-                        siguienteElemento.textContent.includes('Importe')) {
-                        tablaObligaciones = siguienteElemento;
-                        break;
-                    }
-                    siguienteElemento = siguienteElemento.nextElementSibling;
-                }
-                if (tablaObligaciones) break;
-            }
-        }
-
-        // Buscar tabla de INTERESES
-        for (const tabla of tablas) {
-            const texto = tabla.textContent || '';
-            if (texto.includes('DIFERENCIAS E INTERESES') || texto.includes('INTERESES')) {
-                let siguienteElemento = tabla.nextElementSibling;
-                while (siguienteElemento) {
-                    if (siguienteElemento.tagName === 'TABLE' &&
-                        siguienteElemento.textContent.includes('Período') &&
-                        siguienteElemento.textContent.includes('Importe')) {
-                        tablaIntereses = siguienteElemento;
-                        break;
-                    }
-                    siguienteElemento = siguienteElemento.nextElementSibling;
-                }
-                if (tablaIntereses) break;
-            }
-        }
-
-        // 2. Extraer datos de ambas tablas y combinarlos
-        let mapaPeriodosCombinado = {};
-
-        if (tablaObligaciones) {
-            const datosObligaciones = extraerDatosTabla(tablaObligaciones, 'obligaciones');
-            mapaPeriodosCombinado = { ...datosObligaciones };
-        }
-
-        if (tablaIntereses) {
-            const datosIntereses = extraerDatosTabla(tablaIntereses, 'intereses');
-
-            // Combinar con los datos existentes
-            for (const periodo in datosIntereses) {
-                if (mapaPeriodosCombinado[periodo]) {
-                    mapaPeriodosCombinado[periodo].intereses = datosIntereses[periodo].intereses;
-                } else {
-                    mapaPeriodosCombinado[periodo] = datosIntereses[periodo];
-                }
-            }
-        }
-
-        // ===== SI NO HAY TABLAS, DEVOLVER ARRAYS VACÍOS (Cliente sin deuda) =====
-        // No es un error, simplemente no hay deuda pendiente
-        if (!tablaObligaciones && !tablaIntereses) {
-            return {
-                obligaciones: [],
-                intereses: []
-            };
-        }
-
-        // 3. Convertir a arrays separados
-        const periodosObligaciones = [];
-        const periodosIntereses = [];
-
-        Object.values(mapaPeriodosCombinado).forEach(item => {
-            // Solo agregar si hay datos en cada categoría
-            if (item.obligaciones.length > 0) {
-                periodosObligaciones.push({
-                    periodo: item.periodo,
-                    filas: item.obligaciones
-                });
+                const mapa = grupos[tipo];
+                if (!mapa.has(periodo)) mapa.set(periodo, []);
+                mapa.get(periodo).push(filaDatos);
             }
 
-            if (item.intereses.length > 0) {
-                periodosIntereses.push({
-                    periodo: item.periodo,
-                    filas: item.intereses
-                });
-            }
-        });
+            for (const [periodo, filas] of grupos.obligaciones) obligaciones.push({ solapa, periodo, filas });
+            for (const [periodo, filas] of grupos.intereses) intereses.push({ solapa, periodo, filas });
+        }
 
-        return {
-            obligaciones: periodosObligaciones,
-            intereses: periodosIntereses
-        };
-    }, tipoTabla);
+        return { obligaciones, intereses };
+    }, SOLAPAS);
 }
 
 /**
- * Deja tildadas en ARCA EXACTAMENTE las filas elegidas, en su tabla
- * (Obligaciones o Intereses), y controla el resultado antes de seguir.
+ * Deja tildadas en ARCA EXACTAMENTE las filas elegidas (en su solapa y su
+ * tabla) y controla el resultado antes de seguir.
  *
- * No hace clic a ciegas: el clic INVIERTE la casilla, y ARCA puede traer filas
- * ya tildadas o tildar filas solas (p. ej. los intereses al marcar la
- * obligación). Por eso mira el estado de cada casilla justo antes de tocarla.
+ * No hace clic a ciegas: el clic INVIERTE la casilla, y ARCA tilda solo las
+ * demás filas del mismo período al marcar una obligación (selectAll). Por eso
+ * mira el estado de cada casilla justo antes de tocarla.
  *
  * @param {Object} page - Página de Puppeteer
- * @param {Array<{periodo: string, tipo: string}>} periodosSeleccionados - ej: [{ periodo: "12/2025", tipo: "intereses" }]
- * @param {string} tipoTabla - Tipo de tabla ('MONOTRIBUTO' o 'PROVINCIAL'), solo para el mensaje de error
+ * @param {Array<{solapa: string, tipo: string, periodo: string}>} elegidos
  */
-async function seleccionarPeriodos(page, periodosSeleccionados, tipoTabla) {
-    // Compatibilidad: un período suelto (string) se toma como obligación
-    const elegidos = periodosSeleccionados.map(p =>
-        typeof p === 'string' ? { periodo: p, tipo: 'obligaciones' } : p
-    );
+async function seleccionarPeriodos(page, elegidos) {
+    const sinSolapa = elegidos.filter(e => !SOLAPAS[e.solapa]);
+    if (sinSolapa.length > 0) {
+        throw new Error(`Selección sin solapa válida: ${sinSolapa.map(e => `${e.periodo} (${e.tipo})`).join(', ')}`);
+    }
 
     // Corre dentro de la página. modo 'ajustar' hace los clics; modo 'controlar' solo mira.
-    const recorrerTablas = (elegidosPagina, modo) => {
-        // Misma búsqueda de tablas que capturarDatosDeTabla
-        const tablaDespuesDe = (condicion) => {
-            for (const tabla of Array.from(document.querySelectorAll('table'))) {
-                if (!condicion(tabla.textContent || '')) continue;
-                let sig = tabla.nextElementSibling;
-                while (sig) {
-                    if (sig.tagName === 'TABLE' &&
-                        sig.textContent.includes('Período') &&
-                        sig.textContent.includes('Importe')) {
-                        return sig;
-                    }
-                    sig = sig.nextElementSibling;
-                }
-            }
-            return null;
-        };
+    const recorrer = (solapas, elegidosPagina, modo) => {
+        const clave = (solapa, tipo, periodo) => `${solapa}|${tipo}|${periodo}`;
+        const nombreSolapa = { AM: 'Autónomos y monotributistas', PROV: 'Componente subnacional' };
+        const describir = (solapa, tipo, periodo) => `${periodo} ${tipo} (${nombreSolapa[solapa] || solapa})`;
 
-        const tablas = {
-            obligaciones: tablaDespuesDe(t => t.includes('OBLIGACIONES') && !t.includes('INTERESES')),
-            intereses: tablaDespuesDe(t => t.includes('DIFERENCIAS E INTERESES') || t.includes('INTERESES'))
-        };
-
-        const quiero = new Set(elegidosPagina.map(e => `${e.tipo}|${e.periodo}`));
-        const encontrados = new Set();
-        const sobran = [];   // tildadas que no se eligieron
-        const faltan = [];   // elegidas que no están tildadas
-
-        // Filas con casilla de cada tabla, con su período
-        const filasDe = (tipo) => {
-            const tabla = tablas[tipo];
-            if (!tabla) return [];
-            return Array.from(tabla.querySelectorAll('tr'))
-                .map(fila => ({ fila, checkbox: fila.querySelector('input[type="checkbox"]') }))
-                .filter(x => x.checkbox && x.fila.querySelector('td'))
-                .map(x => ({ ...x, periodo: x.fila.querySelector('td').textContent.trim() }));
-        };
-
-        // Dos vueltas al ajustar: primero destildar lo que sobra, después tildar lo
-        // elegido. Se lee .checked justo antes de cada clic porque ARCA puede
-        // cambiar otras filas al reaccionar a un clic.
-        const vueltas = modo === 'ajustar' ? ['destildar', 'tildar'] : ['mirar'];
-        for (const vuelta of vueltas) {
-            for (const tipo of ['obligaciones', 'intereses']) {
-                for (const { checkbox, periodo } of filasDe(tipo)) {
-                    const clave = `${tipo}|${periodo}`;
-                    const debeEstar = quiero.has(clave);
-                    if (debeEstar) encontrados.add(clave);
-
-                    if (vuelta === 'destildar' && !debeEstar && checkbox.checked) checkbox.click();
-                    else if (vuelta === 'tildar' && debeEstar && !checkbox.checked) checkbox.click();
-                    else if (vuelta === 'mirar') {
-                        if (debeEstar && !checkbox.checked) faltan.push(`${periodo} (${tipo})`);
-                        if (!debeEstar && checkbox.checked) sobran.push(`${periodo} (${tipo})`);
-                    }
-                }
+        // Todas las casillas de deuda de las dos solapas, con su clave
+        const casillas = [];
+        for (const [solapa, divId] of Object.entries(solapas)) {
+            const div = document.getElementById(divId);
+            if (!div) continue;
+            for (const checkbox of div.querySelectorAll('input[type="checkbox"]')) {
+                const nombre = checkbox.name || '';
+                const tipo = /_capital$/.test(nombre) ? 'obligaciones'
+                    : /_interes$/.test(nombre) ? 'intereses' : null;
+                const td = checkbox.closest('tr') && checkbox.closest('tr').querySelector('td');
+                if (!tipo || !td) continue;
+                const periodo = td.textContent.trim();
+                casillas.push({ checkbox, solapa, tipo, periodo, clave: clave(solapa, tipo, periodo) });
             }
         }
 
+        const quiero = new Set(elegidosPagina.map(e => clave(e.solapa, e.tipo, e.periodo)));
+        const existentes = new Set(casillas.map(c => c.clave));
         const noEncontrados = elegidosPagina
-            .filter(e => !encontrados.has(`${e.tipo}|${e.periodo}`))
-            .map(e => `${e.periodo} (${e.tipo})`);
+            .filter(e => !existentes.has(clave(e.solapa, e.tipo, e.periodo)))
+            .map(e => describir(e.solapa, e.tipo, e.periodo));
 
-        return {
-            hayObligaciones: !!tablas.obligaciones,
-            hayIntereses: !!tablas.intereses,
-            noEncontrados,
-            faltan,
-            sobran
-        };
+        // Set: un período con varias filas (varios impuestos) se nombra una sola vez
+        const faltan = new Set();
+        const sobran = new Set();
+
+        if (modo === 'ajustar') {
+            // Primero destildar lo que sobra, después tildar lo elegido.
+            // Se lee .checked justo antes de cada clic.
+            for (const c of casillas) {
+                if (!quiero.has(c.clave) && c.checkbox.checked) c.checkbox.click();
+            }
+            for (const c of casillas) {
+                if (quiero.has(c.clave) && !c.checkbox.checked) c.checkbox.click();
+            }
+        } else {
+            for (const c of casillas) {
+                const debeEstar = quiero.has(c.clave);
+                if (debeEstar && !c.checkbox.checked) faltan.add(describir(c.solapa, c.tipo, c.periodo));
+                if (!debeEstar && c.checkbox.checked) sobran.add(describir(c.solapa, c.tipo, c.periodo));
+            }
+        }
+
+        return { hayCasillas: casillas.length > 0, noEncontrados, faltan: [...faltan], sobran: [...sobran] };
     };
 
-    const ajuste = await page.evaluate(recorrerTablas, elegidos, 'ajustar');
+    const ajuste = await page.evaluate(recorrer, SOLAPAS, elegidos, 'ajustar');
 
-    if (!ajuste.hayObligaciones && !ajuste.hayIntereses) {
-        throw new Error(`No se encontró la tabla de ${tipoTabla}`);
+    if (!ajuste.hayCasillas) {
+        throw new Error('No se encontraron las tablas de deuda en ARCA');
     }
     if (ajuste.noEncontrados.length > 0) {
         throw new Error(`No se encontraron en ARCA: ${ajuste.noEncontrados.join(', ')}`);
@@ -480,7 +268,7 @@ async function seleccionarPeriodos(page, periodosSeleccionados, tipoTabla) {
 
     // Esperar a que ARCA procese los clics y controlar el estado final
     await new Promise(resolve => setTimeout(resolve, 1000));
-    const control = await page.evaluate(recorrerTablas, elegidos, 'controlar');
+    const control = await page.evaluate(recorrer, SOLAPAS, elegidos, 'controlar');
 
     if (control.faltan.length > 0 || control.sobran.length > 0) {
         const partes = [];
@@ -489,20 +277,21 @@ async function seleccionarPeriodos(page, periodosSeleccionados, tipoTabla) {
         throw new Error(`La selección en ARCA no coincide con la elegida (${partes.join('; ')}). No se generó el VEP.`);
     }
 
-    console.log(`  ✅ Selección controlada en ARCA: ${elegidos.map(e => `${e.periodo} (${e.tipo})`).join(', ')}`);
+    console.log(`  ✅ Selección controlada en ARCA: ${elegidos.map(e => `${e.periodo} ${e.tipo} (${e.solapa})`).join(', ')}`);
 }
 
 /**
- * Habilita el botón de "Generar VEP" correspondiente según el tipo de tabla
+ * Habilita el botón de "Generar VEP" de una solapa.
+ * Cualquiera de los dos manda las casillas de AMBAS solapas (mismo formulario),
+ * así que mezclar solapas da un único VEP.
  * @param {Object} page - Página de Puppeteer
- * @param {string} tipoTabla - Tipo de tabla ('MONOTRIBUTO' o 'PROVINCIAL')
+ * @param {string} solapa - 'AM' | 'PROV'
  */
-async function habilitarBoton(page, tipoTabla) {
-    console.log(`  → Habilitando botón para tipo: ${tipoTabla}...`);
+async function habilitarBoton(page, solapa) {
+    console.log(`  → Habilitando botón para la solapa: ${solapa}...`);
 
-    const resultado = await page.evaluate((tipo) => {
-        if (tipo === 'MONOTRIBUTO') {
-            // Habilitar botón GenerarVEP (en divAM)
+    const resultado = await page.evaluate((solapaPagina) => {
+        if (solapaPagina === 'AM') {
             const boton = document.getElementById('GenerarVEP');
             if (boton) {
                 boton.setAttribute('haydeuda', '1');
@@ -510,9 +299,9 @@ async function habilitarBoton(page, tipoTabla) {
                 return { boton: 'GenerarVEP', habilitado: true };
             }
             return { boton: 'GenerarVEP', habilitado: false };
+        }
 
-        } else if (tipo === 'PROVINCIAL') {
-            // Habilitar botón GenerarVEPAlone (en divPROV)
+        if (solapaPagina === 'PROV') {
             const boton = document.getElementById('GenerarVEPAlone');
             if (boton) {
                 boton.style.display = 'block';
@@ -522,7 +311,7 @@ async function habilitarBoton(page, tipoTabla) {
         }
 
         return { boton: 'ninguno', habilitado: false };
-    }, tipoTabla);
+    }, solapa);
 
     if (resultado.habilitado) {
         console.log(`  ✅ Botón ${resultado.boton} habilitado correctamente`);

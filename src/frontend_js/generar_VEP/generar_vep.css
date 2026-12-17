@@ -848,6 +848,44 @@ th br {
 }
 
 /* ========================================
+   SOLAPAS AM / COMPONENTE SUBNACIONAL
+   (solo si el cliente tiene deuda en las dos)
+   ======================================== */
+
+.vep-solapas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    border-bottom: 2px solid var(--v-borde, var(--borde));
+    margin-bottom: 8px;
+}
+
+.vep-solapa {
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    background: var(--v-panel-2, var(--fondo-claro));
+    color: var(--v-texto-2, var(--texto-2));
+    border: 1px solid var(--v-borde, var(--borde));
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    margin-bottom: -2px;
+}
+
+.vep-solapa.activa {
+    background: var(--v-panel, var(--card));
+    color: var(--v-texto, var(--texto-1));
+    font-weight: 600;
+    border-color: var(--c-primario-1);
+    border-bottom: 2px solid var(--v-panel, var(--card));
+}
+
+.vep-solapa:focus-visible {
+    outline: 2px solid var(--c-primario-1);
+    outline-offset: 2px;
+}
+
+/* ========================================
    TABLA DE PERÍODOS
    ======================================== */
 

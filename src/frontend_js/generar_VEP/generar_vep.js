@@ -829,10 +829,10 @@ function preservarPeriodosNoGenerados(requierenSeleccion, periodosGenerados, ids
             continue;
         }
 
-        // Cada generado viene como { periodo, tipo }: se quita solo de SU tabla
+        // Cada generado viene como { solapa, tipo, periodo }: se quita solo de SU solapa y tabla
         const generados = periodosGenerados[clienteId] || [];
         const sinGenerados = (lista, tipo) => (lista || []).filter(
-            p => !generados.some(g => g.periodo === p.periodo && g.tipo === tipo)
+            p => !generados.some(g => g.periodo === p.periodo && g.tipo === tipo && g.solapa === p.solapa)
         );
 
         const obligaciones = sinGenerados(cliente.periodos && cliente.periodos.obligaciones, 'obligaciones');

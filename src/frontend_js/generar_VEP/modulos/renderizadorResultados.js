@@ -141,26 +141,91 @@ export function renderizarGrupoRequierenSeleccion(clientes) {
     }
 }
 
+// Solapas de CCMA, en el orden en que las muestra ARCA
+const SOLAPAS = [
+    { id: 'AM', nombre: 'Autónomos y monotributistas' },
+    { id: 'PROV', nombre: 'Componente subnacional' }
+];
+
 /**
- * Renderiza las tablas de períodos (obligaciones e intereses)
- * @param {Object} periodos - Objeto con {obligaciones: [...], intereses: [...]}
+ * Texto del título de una solapa con su contador de tildadas.
+ * Lo usa también manejadorPeriodos para actualizarlo sin re-renderizar.
+ * @param {string} nombre - Nombre de la solapa
+ * @param {number} cantidad - Períodos tildados en esa solapa
+ * @returns {string}
+ */
+export function textoSolapa(nombre, cantidad) {
+    if (cantidad === 0) return `${nombre}, ninguna tildada`;
+    return `${nombre}, ${cantidad} ${cantidad === 1 ? 'tildada' : 'tildadas'}`;
+}
+
+/**
+ * Renderiza las tablas de períodos de un cliente.
+ * Si tiene deuda en las dos solapas de ARCA, las muestra en solapas (como ARCA),
+ * cada una con su contador de tildadas. Si tiene en una sola, sin solapas.
+ * @param {Object} periodos - { obligaciones: [{ solapa, periodo, filas }], intereses: [...] }
  * @param {string} clienteId - ID del cliente
  * @returns {string} HTML de las tablas
  */
 function renderizarTablasPeriodos(periodos, clienteId) {
-    let html = '';
+    const deSolapa = (lista, solapa) => (lista || []).filter(p => (p.solapa || 'AM') === solapa);
 
-    // Renderizar tabla de OBLIGACIONES
-    if (periodos.obligaciones && periodos.obligaciones.length > 0) {
-        html += renderizarTablaPeriodos('OBLIGACIONES', periodos.obligaciones, clienteId, 'obligaciones');
+    const conDatos = SOLAPAS
+        .map(s => ({
+            ...s,
+            obligaciones: deSolapa(periodos.obligaciones, s.id),
+            intereses: deSolapa(periodos.intereses, s.id)
+        }))
+        .filter(s => s.obligaciones.length + s.intereses.length > 0);
+
+    const tablasDe = (s) =>
+        (s.obligaciones.length ? renderizarTablaPeriodos('OBLIGACIONES', s.obligaciones, clienteId, 'obligaciones', s.id) : '') +
+        (s.intereses.length ? renderizarTablaPeriodos('DIFERENCIAS E INTERESES', s.intereses, clienteId, 'intereses', s.id) : '');
+
+    // Una sola solapa con deuda: sin solapas, como antes
+    if (conDatos.length <= 1) {
+        return conDatos.map(tablasDe).join('');
     }
 
-    // Renderizar tabla de INTERESES
-    if (periodos.intereses && periodos.intereses.length > 0) {
-        html += renderizarTablaPeriodos('DIFERENCIAS E INTERESES', periodos.intereses, clienteId, 'intereses');
-    }
+    // Solapa abierta: la que el usuario dejó, o la primera con deuda
+    let activa = EstadoVEP.solapaActiva[clienteId];
+    if (!conDatos.some(s => s.id === activa)) activa = conDatos[0].id;
 
-    return html;
+    const idPanel = (solapa) => `vep-panel-${clienteId}-${solapa}`;
+    const idSolapa = (solapa) => `vep-solapa-${clienteId}-${solapa}`;
+
+    const botones = conDatos.map(s => {
+        const esActiva = s.id === activa;
+        return `
+            <button
+                type="button"
+                role="tab"
+                id="${idSolapa(s.id)}"
+                class="vep-solapa${esActiva ? ' activa' : ''}"
+                aria-selected="${esActiva}"
+                aria-controls="${idPanel(s.id)}"
+                tabindex="${esActiva ? '0' : '-1'}"
+                data-cliente-id="${clienteId}"
+                data-solapa="${s.id}"
+                data-nombre="${s.nombre}"
+            >${textoSolapa(s.nombre, EstadoVEP.contarSeleccionadosSolapa(clienteId, s.id))}</button>
+        `;
+    }).join('');
+
+    const paneles = conDatos.map(s => `
+        <div
+            role="tabpanel"
+            id="${idPanel(s.id)}"
+            class="vep-panel-solapa"
+            aria-labelledby="${idSolapa(s.id)}"
+            ${s.id === activa ? '' : 'hidden'}
+        >${tablasDe(s)}</div>
+    `).join('');
+
+    return `
+        <div class="vep-solapas" role="tablist" aria-label="Solapas de ARCA">${botones}</div>
+        ${paneles}
+    `;
 }
 
 /**
@@ -170,12 +235,13 @@ function renderizarTablasPeriodos(periodos, clienteId) {
  * @param {Array} lista - Períodos de esta tabla
  * @param {string} clienteId - ID del cliente
  * @param {string} tipo - 'obligaciones' | 'intereses' (para el handler del botón)
+ * @param {string} solapa - 'AM' | 'PROV'
  * @returns {string} HTML de la tabla
  */
-function renderizarTablaPeriodos(titulo, lista, clienteId, tipo) {
+function renderizarTablaPeriodos(titulo, lista, clienteId, tipo, solapa) {
     // Estado del botón: si ya están todos seleccionados (en ESTA tabla), ofrece "Quitar todos"
     const todosSeleccionados = lista.length > 0 &&
-        lista.every(p => EstadoVEP.estaPeriodoSeleccionado(clienteId, p.periodo, tipo));
+        lista.every(p => EstadoVEP.estaPeriodoSeleccionado(clienteId, p.periodo, tipo, solapa));
     const labelBtn = todosSeleccionados ? 'Quitar todos' : 'Seleccionar todos';
 
     return `
@@ -187,6 +253,7 @@ function renderizarTablaPeriodos(titulo, lista, clienteId, tipo) {
                     class="btn-seleccionar-todos-periodos"
                     data-cliente-id="${clienteId}"
                     data-tipo="${tipo}"
+                    data-solapa="${solapa}"
                     style="cursor:pointer; padding:4px 10px; font-size:12px; border:1px solid #3b82f6; border-radius:6px; background:${todosSeleccionados ? '#3b82f6' : '#fff'}; color:${todosSeleccionados ? '#fff' : '#3b82f6'};"
                 >${labelBtn}</button>
             </div>
@@ -201,7 +268,7 @@ function renderizarTablaPeriodos(titulo, lista, clienteId, tipo) {
                         </tr>
                     </thead>
                     <tbody>
-                        ${renderizarFilasPeriodos(lista, clienteId, tipo)}
+                        ${renderizarFilasPeriodos(lista, clienteId, tipo, solapa)}
                     </tbody>
                 </table>
             </div>
@@ -213,12 +280,14 @@ function renderizarTablaPeriodos(titulo, lista, clienteId, tipo) {
  * Renderiza las filas de períodos de un cliente
  * @param {Array} periodos - Array de períodos con sus filas
  * @param {string} clienteId - ID del cliente
+ * @param {string} tipo - 'obligaciones' | 'intereses'
+ * @param {string} solapa - 'AM' | 'PROV'
  * @returns {string} HTML de las filas
  */
-function renderizarFilasPeriodos(periodos, clienteId, tipo = 'obligaciones') {
+function renderizarFilasPeriodos(periodos, clienteId, tipo = 'obligaciones', solapa = 'AM') {
     return periodos.map(periodo => {
         const { periodo: per, filas } = periodo;
-        const estaSeleccionado = EstadoVEP.estaPeriodoSeleccionado(clienteId, per, tipo);
+        const estaSeleccionado = EstadoVEP.estaPeriodoSeleccionado(clienteId, per, tipo, solapa);
         const total = formatearTotalPeriodo(filas);
 
         return `
@@ -230,6 +299,7 @@ function renderizarFilasPeriodos(periodos, clienteId, tipo = 'obligaciones') {
                         data-cliente-id="${clienteId}"
                         data-periodo="${per}"
                         data-tipo="${tipo}"
+                        data-solapa="${solapa}"
                         ${estaSeleccionado ? 'checked' : ''}
                     />
                 </td>
