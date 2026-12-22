@@ -22,6 +22,8 @@
  *   - etiquetaCarpeta: texto del botón de carpeta (default "Mostrar en la carpeta").
  *   - rutaCarpeta:     qué mostrar con el botón de carpeta (default: la misma ruta del archivo,
  *                      así el explorador abre la carpeta con el archivo ya marcado).
+ *   - alFaltarArchivo: función(contenedorDeBotones) que se llama si, al apretar el botón de
+ *                      carpeta, el archivo ya no está ahí (default: no se avisa).
  *
  * Backend: window.electronAPI.abrirArchivo / abrirDirectorio (ver preload.js).
  * abrirDirectorio usa shell.showItemInFolder: con la ruta del ARCHIVO ya abre su carpeta,
@@ -42,8 +44,9 @@
         window.electronAPI?.abrirArchivo?.(ruta);
     }
 
-    function mostrarEnCarpeta(ruta) {
-        window.electronAPI?.abrirDirectorio?.(ruta);
+    async function mostrarEnCarpeta(ruta, alFaltarArchivo) {
+        const r = await window.electronAPI?.abrirDirectorio?.(ruta);
+        if (r?.existe === false) alFaltarArchivo?.();
     }
 
     function crearElemento(etiqueta, clase, texto) {
@@ -60,7 +63,8 @@
             etiquetaAbrir = 'Abrir archivo',
             destacado = true,
             etiquetaCarpeta = 'Mostrar en la carpeta',
-            rutaCarpeta = ruta
+            rutaCarpeta = ruta,
+            alFaltarArchivo
         } = opciones;
 
         const contenedor = crearElemento('span', 'ar-acciones');
@@ -75,7 +79,8 @@
             const btnCarpeta = crearElemento('button', 'ar-btn', '📁 ' + etiquetaCarpeta);
             btnCarpeta.type = 'button';
             btnCarpeta.title = rutaCarpeta;
-            btnCarpeta.addEventListener('click', () => mostrarEnCarpeta(rutaCarpeta));
+            btnCarpeta.addEventListener('click', () =>
+                mostrarEnCarpeta(rutaCarpeta, () => alFaltarArchivo?.(contenedor)));
             contenedor.appendChild(btnCarpeta);
         }
         return contenedor;

@@ -54,10 +54,16 @@
 }
 
 .hist-fecha { color: var(--texto-2); white-space: nowrap; }
+.hist-hora { color: var(--texto-3); font-size: 0.8rem; }
 .hist-cliente-nombre { color: var(--texto-1); }
 .hist-cliente-cuit { color: var(--texto-3); font-size: 0.8rem; }
 .hist-detalle { color: var(--texto-2); }
 .hist-error { color: var(--c-peligro-2); }
+.hist-archivo { margin-top: 6px; }
+.hist-falta { margin-top: 4px; font-size: 0.8rem; }
+
+/* Nombres de archivo y errores largos sin espacios: se parten en vez de estirar la tabla */
+.hist-celda-detalle { overflow-wrap: anywhere; }
 
 /* Chip de estado */
 .hist-chip {
