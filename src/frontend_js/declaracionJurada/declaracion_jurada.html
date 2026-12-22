@@ -91,7 +91,24 @@
                 </div>
             </div>
 
-        <div class="ddjj-excel">
+        <!-- De dónde salen la base y la alícuota: del Excel o tipeadas (Excel que la app no reconoce) -->
+        <div class="ddjj-origen" role="radiogroup" aria-label="Datos de la liquidación">
+            <span class="ddjj-label">Datos de la liquidación</span>
+            <label class="ddjj-check"><input type="radio" name="ddjj-origen" value="excel" checked /> Con Excel</label>
+            <label class="ddjj-check"><input type="radio" name="ddjj-origen" value="manual" /> Sin Excel (cargar los datos a mano)</label>
+        </div>
+
+        <div id="ddjj-manual" class="ddjj-manual" style="display:none;">
+            <div id="ddjj-manual-lista"></div>
+            <button id="ddjj-manual-agregar" class="ui-btn ui-btn--ghost" type="button">Agregar otra actividad</button>
+            <div class="ddjj-campo ddjj-manual-saldo">
+                <label class="ddjj-label" for="ddjj-manual-saldo">Saldo a favor del período anterior (opcional)</label>
+                <input id="ddjj-manual-saldo" class="ddjj-select" type="text" inputmode="decimal" placeholder="0,00" />
+            </div>
+            <p class="ddjj-hint">Los decimales van con coma (ej. 88.777,66). Si no hubo ingresos en una actividad, poné 0 en la base.</p>
+        </div>
+
+        <div id="ddjj-excel" class="ddjj-excel">
             <label class="ddjj-label">📊 Excel de liquidación</label>
             <div class="ddjj-excel-fila">
                 <button id="ddjj-btn-excel" class="ui-btn ui-btn--ghost" type="button">📂 Elegir Excel…</button>

@@ -385,3 +385,26 @@ input.ddjj-periodo { width: 130px; cursor: pointer; }
     0%   { box-shadow: 0 0 0 4px var(--c-accion, #667eea); }
     100% { box-shadow: 0 0 0 0 transparent; }
 }
+
+/* Sin Excel: actividades tipeadas a mano */
+.ddjj-origen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 18px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--v-borde, #e5e7eb);
+}
+.ddjj-origen > .ddjj-label { flex: 1 0 100%; margin-bottom: 0; }
+.ddjj-manual { margin-top: 10px; }
+.ddjj-manual-fila {
+    display: grid;
+    grid-template-columns: 1fr 110px 1.4fr auto;
+    align-items: end;
+    gap: 12px;
+}
+/* Los inputs llevan margen abajo (regla global): el botón se sube lo mismo para quedar a la par */
+.ddjj-manual-fila > [data-quitar] { margin-bottom: 14px; }
+.ddjj-manual .ddjj-select.ddjj-invalido { border-color: var(--v-txt-error, #b02a37); }
+.ddjj-manual-saldo { margin-top: 14px; max-width: 340px; }

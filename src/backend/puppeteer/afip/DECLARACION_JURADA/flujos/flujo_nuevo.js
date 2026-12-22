@@ -65,7 +65,7 @@ async function ejecutar(page, payload, credenciales) {
             alicuotaObjetivo: Number(a.alicuota) * 100,            // 0.03 → 3 (como en el popup)
             base: Number(a.base).toFixed(2).replace('.', ',')       // 88777.66 → "88777,66"
         }));
-        console.log(`[DDJJ flujo_nuevo] ${listaActividades.length} actividad(es) del Excel:`);
+        console.log(`[DDJJ flujo_nuevo] ${listaActividades.length} actividad(es) ${modelo.manual ? 'cargadas a mano' : 'del Excel'}:`);
         listaActividades.forEach(a => console.log(`   código ${a.codigo || '(sin id)'} · alícuota ${a.alicuotaObjetivo} · base ${a.base} · ${a.actividad}`));
     } else {
         // SIN Excel (corrida de prueba a propósito) → hardcode de desarrollo.
@@ -114,9 +114,28 @@ async function ejecutar(page, payload, credenciales) {
                     if (!abrir.abierto) {
                         console.warn(`[DDJJ flujo_nuevo] No abrí la actividad ${act.codigo || '(?)'} (${act.actividad}).`);
                         cargas.push({ codigo: act.codigo, actividad: act.actividad, ok: false, motivo: 'no abrió el "+"' });
+                        if (modelo && modelo.manual) {
+                            // Cargada a mano: un código mal tipeado no puede dejar la DDJJ incompleta.
+                            const codigos = (abrir.grid || []).map(g => g.codigo).filter(c => /^\d+$/.test(c));
+                            corte = {
+                                paso: `Actividad ${act.codigo}`, propio: true,
+                                mensaje: abrir.motivo === 'código no en grilla'
+                                    ? `ese código no está entre las actividades del cliente en ARCA${codigos.length ? ` (figuran: ${codigos.join(', ')})` : ''}.`
+                                    : 'no se pudo abrir el detalle de la actividad.'
+                            };
+                            break;
+                        }
                         continue;
                     }
                     const rc = await paso11.ejecutar(fenixPage, act);
+                    if (modelo && modelo.manual && !(rc && rc.success)) {
+                        const alicuotas = ((rc && rc.diag) || []).map(d => d.alic).filter(a => a != null)
+                            .map(a => String(a).replace('.', ','));
+                        const mensaje = `la alícuota ${String(Number(act.alicuotaObjetivo.toFixed(4))).replace('.', ',')} % no está en esa actividad${alicuotas.length ? ` (ARCA ofrece: ${alicuotas.join(' / ')})` : ''}.`;
+                        cargas.push({ codigo: act.codigo, actividad: act.actividad, ok: false, motivo: mensaje });
+                        corte = { paso: `Actividad ${act.codigo}`, propio: true, mensaje };
+                        break;
+                    }
                     const ra = await paso12.ejecutar(fenixPage);   // Aceptar el detalle → vuelve a Determinación
                     if (ra.success === false) {
                         // AFIP rechazó el detalle (ej. "La Base Imponible es obligatoria."): seguir es
@@ -201,7 +220,7 @@ async function ejecutar(page, payload, credenciales) {
             return {
                 success: false,
                 error: 'AFIP_RECHAZO',
-                message: `AFIP rechazó la carga en "${corte.paso}": ${corte.mensaje}`,
+                message: `${corte.propio ? 'La carga se cortó' : 'AFIP rechazó la carga'} en "${corte.paso}": ${corte.mensaje}`,
                 corte,
                 cliente: payload && payload.cliente,
                 url: fenixPage.url(),

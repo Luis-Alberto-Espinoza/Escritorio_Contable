@@ -70,6 +70,15 @@ function inicializarDeclaracionJurada() {
         });
     }
 
+    // Con Excel / Sin Excel (datos a mano).
+    document.querySelectorAll('input[name="ddjj-origen"]').forEach(r => r.addEventListener('change', actualizarOrigen));
+    const btnAgregarAct = document.getElementById('ddjj-manual-agregar');
+    if (btnAgregarAct) btnAgregarAct.addEventListener('click', () => agregarActividadManual(true));
+    const saldoManual = document.getElementById('ddjj-manual-saldo');
+    if (saldoManual) prepararImporte(saldoManual);
+    limpiarManual();
+    actualizarOrigen();
+
     // Excel: elegir archivo + cambio de hoja → preview.
     const btnExcel = document.getElementById('ddjj-btn-excel');
     if (btnExcel) btnExcel.addEventListener('click', elegirExcel);
@@ -88,6 +97,122 @@ function inicializarDeclaracionJurada() {
     }
 
     montarSelectorUsuarios();
+}
+
+// ---------- Sin Excel: actividades y saldo tipeados a mano ----------
+
+function esManual() {
+    const r = document.querySelector('input[name="ddjj-origen"]:checked');
+    return !!r && r.value === 'manual';
+}
+
+function actualizarOrigen() {
+    const manual = esManual();
+    const cajaManual = document.getElementById('ddjj-manual');
+    const cajaExcel = document.getElementById('ddjj-excel');
+    if (cajaManual) cajaManual.style.display = manual ? 'block' : 'none';
+    if (cajaExcel) cajaExcel.style.display = manual ? 'none' : 'block';
+}
+
+/**
+ * "88.777,66" → 88777.66. Null si no se entiende. El punto vale SOLO como separador de miles
+ * bien puesto: "88777.66" se rechaza en vez de adivinar (leerlo mal es multiplicar por 100).
+ */
+function leerImporte(texto) {
+    const t = String(texto || '').replace(/[\s$]/g, '');
+    if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d{1,2})?$/.test(t)) return null;
+    return Number(t.replace(/\./g, '').replace(',', '.'));
+}
+
+/** Alícuota en porcentaje: "3", "2,5" o "2.5" (acá el punto no es ambiguo). */
+function leerAlicuota(texto) {
+    const t = String(texto || '').replace(/[\s%]/g, '');
+    if (!/^\d{1,3}([.,]\d{1,4})?$/.test(t)) return null;
+    const n = Number(t.replace(',', '.'));
+    return n <= 100 ? n : null;
+}
+
+/** Al salir del campo, el importe se reescribe con miles y centavos: se ve cómo se entendió. */
+function prepararImporte(input) {
+    input.addEventListener('blur', () => {
+        const n = leerImporte(input.value);
+        if (n !== null) input.value = fmtNum(n);
+    });
+    input.addEventListener('input', () => marcarInvalido(input, false));
+}
+
+function marcarInvalido(input, invalido) {
+    input.classList.toggle('ddjj-invalido', invalido);
+    if (invalido) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+}
+
+function agregarActividadManual(enfocar = false) {
+    const lista = document.getElementById('ddjj-manual-lista');
+    if (!lista) return;
+    const fila = document.createElement('div');
+    fila.className = 'ddjj-manual-fila';
+    // El <label> envuelve al input: el lector de texto lo nombra sin necesitar un id por fila.
+    fila.innerHTML = `
+        <label class="ddjj-label">Código de actividad
+            <input class="ddjj-select" data-campo="codigo" type="text" inputmode="numeric" placeholder="620900" /></label>
+        <label class="ddjj-label">Alícuota %
+            <input class="ddjj-select" data-campo="alicuota" type="text" inputmode="decimal" placeholder="3,00" /></label>
+        <label class="ddjj-label">Base imponible
+            <input class="ddjj-select" data-campo="base" type="text" inputmode="decimal" placeholder="88.777,66" /></label>
+        <button type="button" class="ui-btn ui-btn--ghost" data-quitar>Quitar</button>`;
+    fila.querySelectorAll('input').forEach(i => i.addEventListener('input', () => marcarInvalido(i, false)));
+    prepararImporte(fila.querySelector('[data-campo="base"]'));
+    fila.querySelector('[data-quitar]').addEventListener('click', () => {
+        fila.remove();
+        actualizarQuitar();
+        const ultimo = lista.querySelector('.ddjj-manual-fila:last-child input');
+        if (ultimo) ultimo.focus();
+    });
+    lista.appendChild(fila);
+    actualizarQuitar();
+    if (enfocar) fila.querySelector('input').focus();
+}
+
+/** Con una sola actividad no hay nada que quitar. */
+function actualizarQuitar() {
+    const botones = document.querySelectorAll('#ddjj-manual-lista [data-quitar]');
+    botones.forEach(b => { b.style.visibility = botones.length > 1 ? 'visible' : 'hidden'; });
+}
+
+function limpiarManual() {
+    const lista = document.getElementById('ddjj-manual-lista');
+    if (lista) lista.innerHTML = '';
+    const saldo = document.getElementById('ddjj-manual-saldo');
+    if (saldo) { saldo.value = ''; marcarInvalido(saldo, false); }
+    agregarActividadManual();
+}
+
+/** Lee y valida lo tipeado. Null si hay algo mal (campos en rojo + foco en el primero). */
+function leerManual() {
+    const malos = [];
+    const leer = (input, fn) => {
+        const v = fn(input.value);
+        marcarInvalido(input, v === null);
+        if (v === null) malos.push(input);
+        return v;
+    };
+    const actividades = [...document.querySelectorAll('#ddjj-manual-lista .ddjj-manual-fila')].map(fila => {
+        const campo = (c) => fila.querySelector(`[data-campo="${c}"]`);
+        return {
+            codigo: leer(campo('codigo'), t => (/^\d+$/.test(t.trim()) ? t.trim() : null)),
+            alicuota: leer(campo('alicuota'), leerAlicuota),
+            base: leer(campo('base'), leerImporte)
+        };
+    });
+    const saldo = document.getElementById('ddjj-manual-saldo');
+    const saldoAFavorAnterior = leer(saldo, t => (t.trim() ? leerImporte(t) : 0));
+    if (malos.length) {
+        setEstado('error', '❌ Revisá los campos marcados en rojo: el código va solo con números y los decimales de los importes con coma.');
+        malos[0].focus();
+        return null;
+    }
+    return { actividades, saldoAFavorAnterior };
 }
 
 // ---------- Excel: elegir, sugerir hoja, previsualizar ----------
@@ -415,6 +540,7 @@ function mostrarConfig(usuario) {
     // quedaban "pegados") antes de auto-sugerir los de este.
     retencionesArchivos = {};
     TIPOS_RETENCION.forEach(pintarRetencion);
+    limpiarManual();   // lo tipeado a mano también era del cliente anterior
     // Auto-sugerir las retenciones del período (silencioso si no encuentra nada).
     autodetectarRetenciones(true);
 }
@@ -585,11 +711,14 @@ function prepararCarga(grabar) {
         return null;
     }
 
-    // Sin Excel no hay base imponible: el flujo caería en la base fija de desarrollo (de otro cliente).
-    if (!archivoExcel) {
-        setEstado('error', '❌ Elegí el Excel de liquidación: de ahí salen la base imponible y la alícuota de cada actividad.');
+    // La base imponible y la alícuota salen del Excel o de lo tipeado a mano: sin eso no se carga.
+    const manual = esManual() ? leerManual() : null;
+    if (esManual() && !manual) return null;
+    if (!manual && !archivoExcel) {
+        setEstado('error', '❌ Elegí el Excel de liquidación (de ahí salen la base imponible y la alícuota) o marcá "Sin Excel" para cargar los datos a mano.');
         return null;
     }
+    const archivo = manual ? null : archivoExcel;
 
     const cliente = {
         id: clienteSeleccionado.id,
@@ -598,22 +727,26 @@ function prepararCarga(grabar) {
     };
 
     const reemplazarBorrador = grabar && esReemplazar();   // Simular lo ignora
-    const hoja = (document.getElementById('ddjj-hoja') || {}).value || '';
+    const hoja = manual ? '' : ((document.getElementById('ddjj-hoja') || {}).value || '');
     const cantidadTxt = Object.values(retencionesArchivos).reduce((n, v) => n + (Array.isArray(v) ? v.length : (v ? 1 : 0)), 0);
     const mesAnio = `${periodo.slice(4)}/${periodo.slice(0, 4)}`;
 
     return {
         cliente, empresaObjetivo, organismo, formulario, periodo, fechaPago, grabar, reemplazarBorrador,
-        hoja, cantidadTxt, mesAnio
+        archivo, hoja, manual, cantidadTxt, mesAnio
     };
 }
 
 // Confirmación antes de lanzar (igual que los lotes): qué se va a hacer y si persiste.
-function confirmarCarga({ cliente, empresaObjetivo, mesAnio, fechaPago, hoja, cantidadTxt, grabar, reemplazarBorrador }) {
+function confirmarCarga({ cliente, empresaObjetivo, mesAnio, fechaPago, archivo, hoja, manual, cantidadTxt, grabar, reemplazarBorrador }) {
     return {
         title: 'Cargar DDJJ de Ingresos Brutos',
         message: `Cliente: ${cliente.nombre}\nEmpresa: ${empresaObjetivo || '—'}\nPeríodo: ${mesAnio} · Pago: ${fechaPago}`
-            + `\nExcel: ${archivoExcel ? `${archivoExcel.split(/[\\/]/).pop()} (${hoja})` : 'sin Excel'}`
+            + (manual
+                ? `\nSin Excel, datos a mano:`
+                    + manual.actividades.map(a => `\n  ${a.codigo}: base $${fmtNum(a.base)} al ${String(a.alicuota).replace('.', ',')} %`).join('')
+                    + `\n  Saldo a favor anterior: $${fmtNum(manual.saldoAFavorAnterior)}`
+                : `\nExcel: ${archivo.split(/[\\/]/).pop()} (${hoja})`)
             + `\nRetenciones: ${cantidadTxt} archivo(s) .txt`
             + `\n\n${grabar ? '💾 Se GRABA el borrador en AFIP (persiste).' : '🧪 Simulación: carga todo pero no graba.'}`
             + (reemplazarBorrador ? `\n\n🗑️ ATENCIÓN: si ya hay un borrador de ${mesAnio}, se BORRA en AFIP y se carga de nuevo.` : ''),
@@ -621,7 +754,7 @@ function confirmarCarga({ cliente, empresaObjetivo, mesAnio, fechaPago, hoja, ca
     };
 }
 
-async function ejecutarCarga({ cliente, empresaObjetivo, organismo, formulario, periodo, fechaPago, grabar, reemplazarBorrador }, { visible }) {
+async function ejecutarCarga({ cliente, empresaObjetivo, organismo, formulario, periodo, fechaPago, archivo, hoja, manual, grabar, reemplazarBorrador }, { visible }) {
     setEstado('cargando', `⏳ ${grabar ? 'Cargar y GRABAR' : 'Simular carga (sin grabar)'}: login → Nuevo → cargar... (el captcha puede requerir tu intervención)`);
     ocultarResultado();
     enCurso = true;
@@ -632,13 +765,12 @@ async function ejecutarCarga({ cliente, empresaObjetivo, organismo, formulario, 
     });
 
     try {
-        const hojaExcel = (document.getElementById('ddjj-hoja') || {}).value || '';
-
         const r = await window.electronAPI.declaracionJurada.cargar({
             cliente, empresaObjetivo, organismo, formulario, periodo,
             retenciones: { ...retencionesArchivos },
-            archivo: archivoExcel || null,   // Excel de liquidación (base/alícuota)
-            hoja: hojaExcel || null,
+            archivo,                          // Excel de liquidación (base/alícuota); null si es a mano
+            hoja: hoja || null,
+            manual,                           // sin Excel: actividades y saldo tipeados
             fechaPago,                        // DD/MM/AAAA → solapa Liquidación
             grabar,
             reemplazarBorrador,              // borrar el borrador existente y cargar de nuevo
@@ -651,7 +783,7 @@ async function ejecutarCarga({ cliente, empresaObjetivo, organismo, formulario, 
         }
         if (r && r.corte) {
             // AFIP rechazó algo a mitad de la carga: se cortó ahí y no se grabó nada.
-            setEstado('error', `❌ AFIP rechazó la carga en "${r.corte.paso}": ${r.corte.mensaje}`
+            setEstado('error', `❌ ${r.corte.propio ? 'La carga se cortó' : 'AFIP rechazó la carga'} en "${r.corte.paso}": ${r.corte.mensaje}`
                 + ` No se grabó nada.${visible ? ' El navegador quedó abierto para que lo revises.' : ''}`);
             mostrarResultado(r.resumen || '');
             return;
@@ -690,8 +822,8 @@ async function ejecutarCarga({ cliente, empresaObjetivo, organismo, formulario, 
         }
                 // Guardar lo necesario para escribir los totales de AFIP al Excel (botón en la caja).
         ultimaCarga = {
-            archivo: archivoExcel || null,
-            hoja: hojaExcel || null,
+            archivo,
+            hoja: hoja || null,
             periodo,
             deducciones: r.deducciones || null,
             retenciones: { ...retencionesArchivos }
@@ -971,7 +1103,7 @@ async function limpiarFormulario() {
     const ok = await showConfirmModal({
         title: 'Limpiar formulario',
         icon: '🧹',
-        message: 'Se borran el Excel, los .txt de retenciones y la opción de borrar el borrador; el período vuelve al mes anterior y la fecha de pago a hoy. El cliente queda elegido.\n\n¿Desea continuar?',
+        message: 'Se borran el Excel, los datos cargados a mano, los .txt de retenciones y la opción de borrar el borrador; el período vuelve al mes anterior y la fecha de pago a hoy. El cliente queda elegido.\n\n¿Desea continuar?',
         confirmText: 'Limpiar',
         confirmBtnClass: 'tono'
     });
@@ -986,6 +1118,10 @@ async function limpiarFormulario() {
     if (wrap) wrap.style.display = 'none';
     const preview = document.getElementById('ddjj-preview');
     if (preview) preview.style.display = 'none';
+    limpiarManual();
+    const radioExcel = document.querySelector('input[name="ddjj-origen"][value="excel"]');
+    if (radioExcel) radioExcel.checked = true;
+    actualizarOrigen();
 
     retencionesArchivos = {};
     carpetaRetenciones = null;

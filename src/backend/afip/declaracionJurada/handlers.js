@@ -11,6 +11,7 @@ const path = require('path');
 const { dialog } = require('electron');
 const declaracionJuradaManager = require('./declaracionJuradaManager.js');
 const parsers = require('./parsers/index.js');   // despachador: auto-detecta formato 1 o 2
+const cargaManual = require('./cargaManual.js');  // sin Excel: datos tipeados → mismo modelo
 const escribirDeducciones = require('./escribirDeducciones.js');
 const { getDownloadPathContribuyente } = require('../../cliente/carpetaContribuyente.js');
 const { getContribuyenteRepo } = require('../../cliente/contribuyenteStore.js');
@@ -80,11 +81,11 @@ function setupDeclaracionJuradaHandlers(ipcMain, app) {
 
     // Alta de DDJJ por "Nuevo". Corre el flujo completo (Aceptar + cargar). Persiste SOLO
     // si grabar=true (Grabar). Sin grabar = simulación (Aceptar no persiste).
-    // payload: { cliente, empresaObjetivo, organismo, formulario, periodo, retenciones, archivo, hoja, grabar }
+    // payload: { cliente, empresaObjetivo, organismo, formulario, periodo, retenciones, archivo, hoja, manual, grabar }
     ipcMain.handle('declaracionJurada:cargar', async (event, datos) => {
         console.log('[DeclaracionJurada] cargar recibido:', datos && datos.cliente && datos.cliente.id);
         try {
-            const { cliente, empresaObjetivo, organismo, formulario, periodo, retenciones, archivo, hoja, fechaPago, grabar = false, reemplazarBorrador = false, visible } = datos || {};
+            const { cliente, empresaObjetivo, organismo, formulario, periodo, retenciones, archivo, hoja, manual, fechaPago, grabar = false, reemplazarBorrador = false, visible } = datos || {};
 
             if (!cliente || !cliente.id) {
                 return { success: false, error: 'MISSING_USER', message: 'Falta el usuario seleccionado.' };
@@ -103,10 +104,16 @@ function setupDeclaracionJuradaHandlers(ipcMain, app) {
                 return { success: false, error: 'NO_ACCESO', message: 'El contribuyente no tiene acceso AFIP (ni clave propia ni representante).' };
             }
 
-            // Excel → modelo canónico (base/alícuota). Opcional: si no hay Excel, el flujo
-            // usa el hardcode. Si hay Excel pero no parsea, fallamos rápido (es plata).
+            // Datos tipeados en la pantalla (sin Excel) o Excel → el mismo modelo canónico
+            // (base/alícuota). Si no cierra, fallamos rápido, antes del login (es plata).
             let modelo = null;
-            if (archivo && hoja) {
+            if (manual) {
+                try {
+                    modelo = cargaManual.armarModelo(manual, periodo);
+                } catch (e) {
+                    return { success: false, error: 'MANUAL_INVALIDO', message: e.message };
+                }
+            } else if (archivo && hoja) {
                 try {
                     modelo = parsers.parsear(archivo, hoja, periodo);
                 } catch (e) {
@@ -121,6 +128,9 @@ function setupDeclaracionJuradaHandlers(ipcMain, app) {
                         message: `El Excel (${hoja}) no tiene actividades con base para el período ${periodo}. Revisá que ese mes esté cargado en la planilla.`
                     };
                 }
+            } else {
+                // Sin ninguno de los dos el flujo caería en la base fija de desarrollo (de otro cliente).
+                return { success: false, error: 'SIN_DATOS', message: 'Faltan los datos: elegí el Excel o cargá las actividades a mano.' };
             }
 
             const downloadsPath = app.getPath('downloads');
