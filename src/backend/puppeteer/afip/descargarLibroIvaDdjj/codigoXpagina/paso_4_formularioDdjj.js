@@ -3,7 +3,8 @@
 // Relevado (páginas guardadas + código de Portal IVA, 2026-12-07):
 //   - Solo el F.2051 tiene el botón: navega la MISMA pestaña a siapweb-f2051
 //     (#/report.comprobante, "Comprobante Declaración Jurada | MM/AAAA") con un botón de
-//     imprimir: se imprime esa página a PDF. La lista se pierde: el flujo la vuelve a abrir.
+//     imprimir (react-to-print, sin PDF del servidor): se imprime solo el bloque .preimpresion,
+//     igual que ese botón. La lista se pierde: el flujo la vuelve a abrir.
 //   - Formularios viejos (F.2002, F.731) no tienen "Descargar formulario": solo el acuse.
 
 const { clickEnFila } = require('./paso_1_abrirLista.js');
@@ -47,6 +48,20 @@ async function descargarFormulario(portal, cuit, fila) {
     }
     // Que terminen de dibujarse los importes.
     await esperar(1500);
+    // Como el botón imprimir de ARCA: solo el formulario, sin barra, título ni texto de la pantalla.
+    // Se oculta todo lo que no es el formulario (moverlo le haría perder los estilos de ARCA).
+    // Se puede pisar la página: después el flujo vuelve a abrir la lista.
+    const aislado = await comprobante.evaluate(() => {
+        const formulario = document.querySelector('.preimpresion');
+        if (!formulario) return false;
+        for (let n = formulario; n && n !== document.body; n = n.parentElement) {
+            for (const hermano of n.parentElement.children) {
+                if (hermano !== n) hermano.style.setProperty('display', 'none', 'important');
+            }
+        }
+        return true;
+    }).catch(() => false);
+    if (!aislado) throw new Error('No encontré el formulario en la página del Comprobante de ARCA.');
     return await imprimirPagina(comprobante);
 }
 
